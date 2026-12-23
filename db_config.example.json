@@ -1,0 +1,9 @@
+{
+  "db_host": "127.0.0.1",
+  "db_port": 3306,
+  "db_name": "suitecrm_db",
+  "db_user": "root",
+  "db_pass": "",
+  "suitecrm_url": "http://localhost/SuiteCRM/public",
+  "powerbi_embed_url": ""
+}

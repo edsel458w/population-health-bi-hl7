@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Population Health Dashboard: Diabetes Surveillance (HL7 v2.x)</title>
+  <style>
+    :root {
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --navy: #0F4C81;
+      --navy-dark: #0A3459;
+      --teal: #0D9488;
+      --high: #DC2626;
+      --high-bg: #FEF2F2;
+      --med: #D97706;
+      --med-bg: #FFFBEB;
+      --low: #059669;
+      --low-bg: #ECFDF5;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #0A3459 0%, #0F4C81 60%, #0D6E7A 100%);
+      color: #FFFFFF;
+      padding: 20px 28px 0;
+      border-bottom: 3px solid #0D9488;
+    }
+
+    .topbar-inner { max-width: 1440px; margin: 0 auto; }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-subtitle {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.86);
+      margin-top: 4px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .std-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF;
+      letter-spacing: 0.02em;
+    }
+
+    .conn-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .conn-badge.live {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid #34D399;
+      color: #ECFDF5;
+    }
+    .conn-badge.snapshot {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid #FBBF24;
+      color: #FFFBEB;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 12.2px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: #0D9488;
+      border-color: #14B8A6;
+    }
+    .btn-primary:hover { background: #0F766E; }
+
+    .btn-light {
+      background: #FFFFFF;
+      color: var(--navy-dark);
+      border: 1px solid var(--border);
+    }
+    .btn-light:hover { background: #F1F5F9; }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #FFFFFF;
+      border: 1px solid var(--navy);
+    }
+    .btn-navy:hover { background: var(--navy-dark); }
+
+    .btn-danger-outline {
+      background: #FFFFFF;
+      color: var(--high);
+      border: 1px solid #FECACA;
+    }
+    .btn-danger-outline:hover { background: var(--high-bg); }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 8px 8px 0 0;
+      border: none;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.85);
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+    }
+
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--navy-dark);
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 28px 40px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .filter-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .filter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .filter-heading {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--navy);
+    }
+
+    .live-counter {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--navy);
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .filter-groups {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 24px;
+      align-items: center;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .pill {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover { border-color: var(--navy); color: var(--navy); }
+    .pill.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .pill.risk-high.active { background: var(--high); border-color: var(--high); }
+    .pill.risk-med.active { background: var(--med); border-color: var(--med); }
+    .pill.risk-low.active { background: var(--low); border-color: var(--low); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--navy);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 118px;
+    }
+    .kpi-card.teal { border-top-color: var(--teal); }
+    .kpi-card.amber { border-top-color: var(--med); }
+    .kpi-card.red { border-top-color: var(--high); }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      margin: 6px 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .tag-high { background: var(--high-bg); color: var(--high); }
+    .tag-med { background: var(--med-bg); color: #B45309; }
+    .tag-low { background: var(--low-bg); color: var(--low); }
+    .tag-navy { background: #EFF6FF; color: var(--navy); }
+
+    .grid-row-mid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .grid-row-bot {
+      display: grid;
+      grid-template-columns: 1.05fr 1.2fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .card-subtitle { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .chart-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 220px;
+    }
+
+    svg.chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+
+    .interactive-el { cursor: pointer; transition: opacity 0.15s ease; }
+    .interactive-el:hover { opacity: 0.85; }
+
+    .donut-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend-list { display: flex; flex-direction: column; gap: 10px; min-width: 140px; }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .legend-item:hover { border-color: var(--navy); }
+    .legend-item.dimmed { opacity: 0.42; }
+
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .legend-left { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+    .legend-right { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; font-weight: 600; }
+
+    .icd-section { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+    .icd-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .icd-row { display: flex; flex-direction: column; gap: 6px; }
+    .icd-item { display: grid; grid-template-columns: 58px 1fr 68px; align-items: center; gap: 8px; font-size: 11.5px; }
+    .icd-code { font-weight: 700; color: var(--navy); }
+    .icd-bar-bg { height: 7px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+    .icd-bar-fill { height: 100%; background: var(--teal); border-radius: 999px; }
+    .icd-val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    .fc-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .fc-btn {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: #334155;
+      cursor: pointer;
+    }
+    .fc-btn.active { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+
+    .table-tools { display: flex; align-items: center; gap: 8px; }
+    .search-input, .text-input {
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--text);
+      outline: none;
+    }
+    .search-input { width: 210px; }
+    .text-input { width: 100%; }
+    .search-input:focus, .text-input:focus { border-color: var(--navy); background: #FFFFFF; }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #F8FAFC;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 2px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    thead th:hover { color: var(--navy); }
+    thead th.num, tbody td.num, tfoot td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody td { padding: 8px 10px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+    tbody tr:hover { background: #F8FAFC; }
+    .hosp-name { font-weight: 600; color: var(--text); }
+    .hosp-prov { font-size: 11px; color: var(--muted); }
+    .mini-bar-wrap { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+    .mini-bar { width: 48px; height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden; flex-shrink: 0; }
+    .mini-bar-fill { height: 100%; background: var(--high); border-radius: 999px; }
+    tfoot td {
+      position: sticky;
+      bottom: 0;
+      background: #EFF6FF;
+      font-weight: 700;
+      color: var(--navy-dark);
+      padding: 9px 10px;
+      border-top: 2px solid #BFDBFE;
+      z-index: 2;
+    }
+
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13.5px; }
+
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #FFFFFF;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      max-width: 260px;
+    }
+    #tooltip strong { color: #5EEAD4; }
+
+    /* Tab 2 */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 4px;
+    }
+    .arch-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .arch-box.teal { border-left-color: var(--teal); }
+    .arch-box.amber { border-left-color: var(--med); }
+    .arch-box.green { border-left-color: var(--low); }
+    .arch-step { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+    .arch-title { font-size: 13.5px; font-weight: 700; color: var(--text); margin: 3px 0; }
+    .arch-desc { font-size: 12px; color: var(--muted); }
+    .arch-arrow { font-size: 20px; color: var(--navy); font-weight: 700; text-align: center; }
+
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .narrative-list { padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: #1E293B; }
+    .qa-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-top: 16px;
+    }
+    .qa-q { font-size: 15px; font-weight: 700; color: var(--navy-dark); margin-bottom: 8px; }
+    .qa-a { font-size: 13.5px; color: #334155; display: flex; flex-direction: column; gap: 8px; }
+    .ref-strip {
+      margin-top: 18px;
+      padding: 12px 16px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Tab 3: Integrations */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0 16px;
+    }
+    .metric-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .metric-box-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .metric-box-val { font-size: 22px; font-weight: 800; color: var(--navy-dark); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .metric-box-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .status-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: #334155;
+    }
+    .status-note.ok { background: var(--low-bg); border-color: #A7F3D0; color: #065F46; }
+    .status-note.warn { background: var(--med-bg); border-color: #FDE68A; color: #92400E; }
+    .status-note.err { background: var(--high-bg); border-color: #FECACA; color: #991B1B; }
+
+    .code-block {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .pbi-frame-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0F172A;
+      margin-top: 14px;
+    }
+    .pbi-frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .steps-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: #334155;
+      margin-top: 8px;
+    }
+
+    footer {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 28px 28px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid, .telemetry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-row-mid, .grid-row-bot, .insight-grid { grid-template-columns: 1fr; }
+      .arch-flow { grid-template-columns: 1fr; }
+      .arch-arrow { transform: rotate(90deg); }
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar, .container, footer { padding-left: 16px; padding-right: 16px; }
+      .kpi-grid, .telemetry-grid { grid-template-columns: 1fr; }
+      .search-input { width: 100%; }
+    }
+
+    @media print {
+      body { background: #FFFFFF; }
+      .header-actions, .tabs, .filter-card, .fc-controls, .table-tools { display: none !important; }
+      .tab-panel { display: block !important; page-break-after: always; }
+      .card, .kpi-card, .qa-card { box-shadow: none; break-inside: avoid; }
+      .table-wrap { max-height: none; overflow: visible; }
+      #tooltip { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="header-row">
+        <div>
+          <h1 class="brand-title">
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+            </span>
+            Population Health Dashboard: Diabetes Surveillance (HL7 v2.x)
+          </h1>
+          <p class="brand-subtitle">
+            Ministry of Health Indonesia — SuiteCRM (<code>suitecrm_db</code>) → MySQL Anonymized View (<code>vw_hl7_kemenkes_diabetes</code>) → Power BI &amp; Web Analytics
+          </p>
+          <div class="badge-row">
+            <span class="conn-badge snapshot" id="connBadge">🟡 Snapshot Mode (120 record)</span>
+            <span class="std-badge">HL7 v2.5.1</span>
+            <span class="std-badge">HL7 FHIR R4</span>
+            <span class="std-badge">ICD-10 (E10 / E11)</span>
+            <span class="std-badge">LOINC 4548-4</span>
+            <span class="std-badge">Table 0078 (N/H/HH)</span>
+            <span class="std-badge">No PID-5</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn" id="btnRefreshLive">↻ Refresh Live</button>
+          <a class="btn" id="btnOpenSuiteCRM" href="http://localhost/SuiteCRM/public" target="_blank" rel="noopener noreferrer">↗ Buka SuiteCRM</a>
+          <button class="btn" id="btnExportCsv">⬇ Export CSV</button>
+          <button class="btn" id="btnReset">↺ Reset Filter</button>
+          <button class="btn btn-primary" id="btnPrint">⎙ Print / PDF</button>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="analytics" role="tab" aria-selected="true">Dashboard Analitik</button>
+        <button class="tab-btn" data-tab="narrative" role="tab" aria-selected="false">Interpretasi &amp; Diskusi (Modul 13)</button>
+        <button class="tab-btn" data-tab="integration" role="tab" aria-selected="false">Integrasi SuiteCRM &amp; Power BI</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: ANALYTICS -->
+    <section id="tab-analytics" class="tab-panel active">
+      <div class="filter-card">
+        <div class="filter-top">
+          <span class="filter-heading">Filter Interaktif Populasi (Cross-Filter)</span>
+          <span class="live-counter" id="liveCounter">Menampilkan 120 dari 120 pasien</span>
+        </div>
+        <div class="filter-groups">
+          <div class="filter-group" id="filterProvince"><span class="filter-label">Provinsi:</span></div>
+          <div class="filter-group" id="filterRisk"><span class="filter-label">Risiko:</span></div>
+          <div class="filter-group" id="filterClass"><span class="filter-label">Kelas Layanan (PV1-2):</span></div>
+          <div class="filter-group" id="filterYear"><span class="filter-label">Tahun:</span></div>
+        </div>
+      </div>
+
+      <section class="kpi-grid" id="kpiGrid">
+        <article class="kpi-card">
+          <span class="kpi-label">Total Pasien Aktif</span>
+          <div class="kpi-value" id="kpiTotalPatients">120</div>
+          <div class="kpi-sub" id="kpiTotalSub"></div>
+        </article>
+        <article class="kpi-card red">
+          <span class="kpi-label">Rata-rata HbA1c (%)</span>
+          <div class="kpi-value" id="kpiAvgHbA1c">8,42%</div>
+          <div class="kpi-sub" id="kpiHbA1cSub"></div>
+        </article>
+        <article class="kpi-card amber">
+          <span class="kpi-label">Rata-rata Biaya Perawatan (IDR)</span>
+          <div class="kpi-value" id="kpiAvgCost">Rp 4,20 Jt</div>
+          <div class="kpi-sub" id="kpiAvgCostSub"></div>
+        </article>
+        <article class="kpi-card teal">
+          <span class="kpi-label">Total Biaya Perawatan (IDR)</span>
+          <div class="kpi-value" id="kpiTotalCost">Rp 503,66 Jt</div>
+          <div class="kpi-sub" id="kpiTotalCostSub"></div>
+        </article>
+      </section>
+
+      <section class="grid-row-mid">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Stratifikasi Risiko Pasien (Risk Stratification)</h2>
+              <p class="card-subtitle">Klik irisan atau legenda untuk memfilter kategori risiko</p>
+            </div>
+          </div>
+          <div class="chart-wrap" id="riskDonutWrap"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Distribusi Pasien per Provinsi</h2>
+              <p class="card-subtitle">Urut tertinggi ke terendah — klik bar untuk filter provinsi</p>
+            </div>
+          </div>
+          <div class="chart-wrap" id="provinceBarWrap"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Kunjungan Kelas Layanan (PV1-2) &amp; ICD-10</h2>
+              <p class="card-subtitle">Klik bar kelas layanan untuk memfilter (Outpatient / Inpatient / Emergency)</p>
+            </div>
+          </div>
+          <div class="chart-wrap" style="justify-content: flex-start;">
+            <div id="classBarWrap"></div>
+            <div class="icd-section">
+              <div class="icd-title">Distribusi Diagnosa ICD-10 (DG1-3)</div>
+              <div class="icd-row" id="icdWrap"></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid-row-bot">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Tren Pasien Bulanan &amp; Forecast (Predictive Analytics)</h2>
+              <p class="card-subtitle" id="trendSubtitle">Regresi linier 2025–2026 + interval kepercayaan 95%</p>
+            </div>
+            <div class="fc-controls">
+              <button class="fc-btn active" id="btnToggleForecast">Forecast: ON</button>
+              <button class="fc-btn" data-horizon="6">6 Bln</button>
+              <button class="fc-btn active" data-horizon="10">10 Bln</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="trendChartWrap"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Performa Rumah Sakit (Hospital Performance)</h2>
+              <p class="card-subtitle">Klik header kolom untuk mengurutkan data</p>
+            </div>
+            <div class="table-tools">
+              <input type="text" class="search-input" id="hospitalSearch" placeholder="Cari rumah sakit / provinsi..." />
+            </div>
+          </div>
+          <div class="table-wrap" id="hospitalTableWrap"></div>
+        </article>
+      </section>
+    </section>
+
+    <!-- TAB 2: INTERPRETATION & DISCUSSION -->
+    <section id="tab-narrative" class="tab-panel">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Arsitektur Integrasi End-to-End (Module 13: Analytics &amp; BI Integration)</h2>
+            <p class="card-subtitle">Alur data dari sistem PRM operasional hingga dashboard strategis Kementerian Kesehatan</p>
+          </div>
+        </div>
+        <div class="arch-flow">
+          <div class="arch-box">
+            <div class="arch-step">Step 1 • PRM Source</div>
+            <div class="arch-title">SuiteCRM (PRM)</div>
+            <div class="arch-desc">Manajemen 120 data pasien (Contacts) terintegrasi dengan fasilitas rumah sakit &amp; fitur Bulk Export CSV.</div>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box teal">
+            <div class="arch-step">Step 2 • Storage</div>
+            <div class="arch-title">MySQL <code>suitecrm_db</code></div>
+            <div class="arch-desc">Skema 5 tabel standar HL7 v2.x: <code>PID</code>, <code>PV1</code>, <code>DG1</code>, <code>OBX</code> (LOINC 4548-4), dan <code>FT1</code>.</div>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box amber">
+            <div class="arch-step">Step 3 • Governance</div>
+            <div class="arch-title"><code>vw_hl7_kemenkes_diabetes</code></div>
+            <div class="arch-desc">View teranonimisasi (menghapus <code>pid_5_patient_name</code>) guna menjaga privasi pasien sesuai HIPAA/tata kelola data.</div>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box green">
+            <div class="arch-step">Step 4 • BI &amp; Analytics</div>
+            <div class="arch-title">Power BI &amp; Web Dashboard</div>
+            <div class="arch-desc">Visualisasi KPI, stratifikasi risiko, performa rumah sakit, dan <em>predictive forecasting</em> permintaan pasien 2027.</div>
+          </div>
+        </div>
+      </article>
+
+      <div class="insight-grid">
+        <article class="card">
+          <div class="card-header"><h2 class="card-title">Interpretasi Visualisasi Utama (Descriptive Analytics)</h2></div>
+          <ul class="narrative-list">
+            <li><strong>Beban Risiko Tinggi Dominan:</strong> Dari <strong>120 pasien</strong> aktif (2025: 51 pasien; 2026: 69 pasien atau naik <strong>+35,3% YoY</strong>), sebanyak <strong>69 pasien (57,5%)</strong> berada pada kategori <strong>High Risk</strong>, 35 pasien (29,2%) Medium Risk, dan hanya 16 pasien (13,3%) Low Risk.</li>
+            <li><strong>Kontrol Glikemik Belum Optimal:</strong> Rata-rata kadar <strong>HbA1c sebesar 8,42%</strong> melampaui target kontrol klinis ADA (&lt;7,0%), menandakan perlunya penguatan manajemen penyakit kronis dan kepatuhan terapi.</li>
+            <li><strong>Beban Finansial:</strong> Total biaya perawatan mencapai <strong>Rp 503.660.000</strong> dengan rata-rata <strong>Rp 4.197.167/pasien</strong>. Mayoritas kasus adalah Diabetes Tipe 2 tanpa komplikasi (<code>E11.9</code>: 59 pasien / 49,2%) dan dengan hiperglikemia (<code>E11.65</code>: 48 pasien / 40,0%), sedangkan Tipe 1 (<code>E10.9</code>) sebanyak 13 pasien (10,8%).</li>
+            <li><strong>Konsentrasi Geografis &amp; Layanan:</strong> <strong>Jawa Barat (34 pasien; 28,3%)</strong> dan <strong>DKI Jakarta (30 pasien; 25,0%)</strong> menyumbang lebih dari separuh kasus (53,3%). Berdasarkan kelas kunjungan (<code>PV1-2</code>), <strong>Outpatient</strong> mendominasi (68; 56,7%), diikuti <strong>Inpatient</strong> (33; 27,5%) dan <strong>Emergency</strong> (19; 15,8%).</li>
+            <li><strong>Variasi Performa Rumah Sakit:</strong> Volume tertinggi di <strong>RS Santosa Bandung</strong> (13 pasien; HbA1c 8,68%; Rp 52,80 Jt). Total biaya tertinggi di <strong>RSUP Dr. Hasan Sadikin Bandung</strong> (11 pasien; Rp 61,62 Jt). Rata-rata HbA1c paling terkontrol di <strong>RSUP Dr. Kariadi Semarang</strong> (7,41%), sedangkan tertinggi di <strong>RSUP H. Adam Malik Medan</strong> (10,67% dengan biaya rata-rata Rp 7,08 Jt, meski sampel kecil <em>n=3</em>).</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-header"><h2 class="card-title">Analisis Prediktif (Predictive &amp; Prescriptive Analytics)</h2></div>
+          <ul class="narrative-list">
+            <li><strong>Tren Pertumbuhan Kunjungan:</strong> Regresi linier pada data 24 bulan (Jan 2025 – Des 2026) menunjukkan tren kenaikan sekitar <strong>+0,135 kunjungan/bulan</strong> (naik dari rata-rata 3–4 kunjungan/bulan pada awal 2025 menjadi 6 kunjungan/bulan pada paruh kedua 2026).</li>
+            <li><strong>Proyeksi 2027:</strong> Model <em>forecast</em> memproyeksikan permintaan meningkat menjadi sekitar <strong>7,4 kunjungan/bulan dalam 6 bulan ke depan</strong> dan mendekati <strong>7,9 kunjungan/bulan pada horizon 10 bulan</strong> (dengan pita interval kepercayaan 95%).</li>
+            <li><strong>Implikasi Sumber Daya (Prescriptive):</strong> Kementerian Kesehatan dapat memprioritaskan penambahan kuota edukasi gizi, distribusi insulin/obat oral, serta skrining komplikasi dini pada fasilitas rujukan dengan proporsi kasus <em>High Risk</em> dan <em>Emergency/Inpatient</em> tinggi (terutama Jawa Barat &amp; DKI Jakarta).</li>
+            <li><strong>Catatan Metodologi:</strong> Karena dataset berjumlah 120 record (simulasi), proyeksi tren linier digunakan untuk demonstrasi konsep <em>predictive analytics</em> di tingkat strategis; implementasi produksi memerlukan histori multi-tahun dan variabel kovariat tambahan (usia, komorbiditas, musim, kapasitas RS).</li>
+          </ul>
+        </article>
+      </div>
+
+      <article class="qa-card">
+        <h3 class="qa-q">Discussion Question 1: How can BI improve healthcare equity?</h3>
+        <div class="qa-a">
+          <p><strong>1. Deteksi Kesenjangan Geografis &amp; Akses Layanan:</strong> Dashboard agregat memperlihatkan wilayah yang mengalami kekurangan fasilitas, beban penyakit tinggi, atau rendahnya cakupan pemeriksaan (misalnya rasio rujukan <em>Emergency</em> yang lebih tinggi dibanding <em>Outpatient</em> di daerah tertentu), sehingga pemerintah dapat mendistribusikan tenaga medis, obat esensial, dan anggaran secara lebih adil berbasis kebutuhan (<em>need-based allocation</em>).</p>
+          <p><strong>2. Stratifikasi Risiko Populasi Rentan:</strong> Dengan memetakan hasil HbA1c, kelas layanan, dan wilayah, pembuat kebijakan dapat memprioritaskan intervensi preventif bagi kelompok berisiko tinggi (seperti pasien lansia atau daerah dengan rata-rata HbA1c &gt; 8,5%) sebelum terjadi komplikasi berat berbiaya tinggi.</p>
+          <p><strong>3. Transparansi &amp; Standardisasi Kualitas Antar Rumah Sakit:</strong> Perbandingan metrik kinerja seperti rata-rata HbA1c dan biaya perawatan per pasien membantu mengidentifikasi rumah sakit yang membutuhkan pendampingan teknis atau pelatihan standar klinis, mengurangi kesenjangan mutu pelayanan antarprovinsi (sejalan dengan Raghupathi &amp; Raghupathi, 2014).</p>
+        </div>
+      </article>
+
+      <article class="qa-card">
+        <h3 class="qa-q">Discussion Question 2: What are limitations of dashboards?</h3>
+        <div class="qa-a">
+          <p><strong>1. Ketergantungan pada Kualitas &amp; Bias Data:</strong> Dashboard hanya seakurat data sumbernya (<em>garbage in, garbage out</em>). Perbedaan pencatatan ICD-10, data hilang, duplikasi rekam medis, atau keterlambatan pelaporan antar rumah sakit dapat menghasilkan kesimpulan yang bias.</p>
+          <p><strong>2. Keterbatasan Sampel Kecil &amp; Over-Aggregation:</strong> Pada tingkat agregasi tertentu, ukuran sampel kecil (misalnya <em>RSUP H. Adam Malik Medan</em> dengan <em>n=3</em>) dapat mendistorsi rata-rata HbA1c dan biaya, sedangkan agregasi terlalu tinggi dapat menyembunyikan masalah lokal pasien individu (<em>ecological fallacy</em>).</p>
+          <p><strong>3. Fokus Deskriptif &amp; Risiko Interpretasi Salah:</strong> Sebagian besar dashboard bersifat retrospektif (<em>descriptive</em>) dan menampilkan korelasi, bukan sebab-akibat (<em>causation</em>). Fitur <em>forecast</em> sederhana pun tidak memperhitungkan guncangan eksternal seperti perubahan kebijakan JKN/BPJS atau wabah.</p>
+          <p><strong>4. Privasi, Beban Kognitif &amp; Tidak Otomatis Menjadi Aksi:</strong> Risiko re-identifikasi tetap ada bila kombinasi atribut (usia, provinsi, tanggal kunjungan, RS) terlalu spesifik. Selain itu, terlalu banyak grafik tanpa literasi data pengguna membuat wawasan dari dashboard tidak diterjemahkan menjadi keputusan klinis/kebijakan nyata (Kimball &amp; Ross, 2013; Shmueli et al., 2017).</p>
+        </div>
+      </article>
+
+      <div class="ref-strip">
+        <strong>Referensi Modul 13:</strong> Microsoft Power BI Docs • Tableau Healthcare Dashboards • Kimball, R., &amp; Ross, M. (2013). <em>The Data Warehouse Toolkit</em> (3rd ed.), Wiley • Shmueli, G., et al. (2017). <em>Data Mining for Business Analytics</em>, Wiley • Raghupathi, W., &amp; Raghupathi, V. (2014). <em>Big data analytics in healthcare: promise and potential</em>, Health Information Science and Systems, 2(1), 3.
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE SUITECRM & POWER BI INTEGRATION -->
+    <section id="tab-integration" class="tab-panel">
+      <article class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Status Koneksi Live: SuiteCRM &amp; MySQL (<code>suitecrm_db</code>)</h2>
+            <p class="card-subtitle">Terhubung langsung melalui <code>/api/diabetes</code> (Python Server) atau <code>api_diabetes.php</code> (Laragon PHP)</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-navy" id="btnRefreshLive2">↻ Refresh Live Data</button>
+            <button class="btn btn-light" id="btnExportCsv2">⬇ Export Live CSV</button>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="metric-box">
+            <div class="metric-box-label">Mode Koneksi</div>
+            <div class="metric-box-val" id="telMode" style="font-size:18px;">Snapshot</div>
+            <div class="metric-box-sub" id="telSource">Embedded CSV Fallback</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-box-label">SuiteCRM Contacts</div>
+            <div class="metric-box-val" id="telContacts">–</div>
+            <div class="metric-box-sub">Tabel <code>suitecrm_db.contacts</code></div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-box-label">SuiteCRM Accounts (RS)</div>
+            <div class="metric-box-val" id="telAccounts">–</div>
+            <div class="metric-box-sub">Tabel <code>suitecrm_db.accounts</code></div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-box-label">HL7 View Records</div>
+            <div class="metric-box-val" id="telHL7">120</div>
+            <div class="metric-box-sub" id="telLastSync">Terakhir sinkron: –</div>
+          </div>
+        </div>
+
+        <label class="filter-label" for="suitecrmUrlInput">URL Aplikasi SuiteCRM (disimpan otomatis di browser):</label>
+        <div class="form-row">
+          <input type="url" class="text-input" id="suitecrmUrlInput" placeholder="http://localhost/SuiteCRM/public" />
+          <button class="btn btn-navy" id="btnSaveSuitecrmUrl">Simpan URL</button>
+          <a class="btn btn-light" id="btnLaunchSuitecrm2" href="http://localhost/SuiteCRM/public" target="_blank" rel="noopener noreferrer">↗ Buka SuiteCRM</a>
+        </div>
+
+        <div class="status-note warn" id="liveStatusNote">
+          Saat ini berjalan dalam <strong>Snapshot Mode</strong>. Jalankan <code>start_live_dashboard.bat</code> (server lokal Python port 8050) atau salin folder ke Laragon <code>C:\laragon\www\bi-diabetes\</code> untuk membaca data <strong>live</strong> dari MySQL <code>suitecrm_db</code> &amp; SuiteCRM.
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Integrasi Microsoft Power BI (<code>hl7_diabetes_bi.pbix</code> &amp; Live Embed)</h2>
+            <p class="card-subtitle">Web Dashboard &amp; Power BI Desktop berbagi satu sumber data (<em>Single Source of Truth</em>): <code>suitecrm_db.vw_hl7_kemenkes_diabetes</code></p>
+          </div>
+        </div>
+
+        <label class="filter-label" for="pbiUrlInput">Power BI Service Embed URL (<code>https://app.powerbi.com/...</code> atau <code>https://app.fabric.microsoft.com/...</code>):</label>
+        <div class="form-row">
+          <input type="url" class="text-input" id="pbiUrlInput" placeholder="Tempelkan link iframe Embed / Publish to Web dari Power BI Service..." />
+          <button class="btn btn-navy" id="btnApplyPbi">Tampilkan Power BI</button>
+          <button class="btn btn-danger-outline" id="btnClearPbi">Hapus Embed</button>
+        </div>
+        <div class="status-note" id="pbiStatusNote" style="display:none;"></div>
+
+        <div id="pbiEmbedContainer"></div>
+
+        <div style="margin-top: 16px;">
+          <h3 style="font-size: 13.5px; color: var(--navy-dark);">Cara Menyematkan (Embed) Laporan Power BI Asli ke Halaman Ini</h3>
+          <ol class="steps-list">
+            <li>Buka file <code>hl7_diabetes_bi.pbix</code> di <strong>Power BI Desktop</strong>, lalu klik <strong>Home → Publish</strong> ke <strong>Power BI Service</strong> (<code>app.powerbi.com</code>).</li>
+            <li>Di Power BI Service, buka laporan → <strong>File → Embed report → Publish to web (public)</strong> atau <strong>Website or portal</strong>.</li>
+            <li>Salin URL <code>https://app.powerbi.com/view?r=...</code> lalu tempelkan pada kolom di atas dan klik <strong>Tampilkan Power BI</strong>.</li>
+          </ol>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3 style="font-size: 13.5px; color: var(--navy-dark);">Koneksi Power Query M (Single Source of Truth — Power BI Desktop)</h3>
+            <button class="btn btn-light" id="btnCopyPq">Salin Kode M</button>
+          </div>
+          <pre class="code-block" id="pqCodeBlock">let
+    Source = MySQL.Database("127.0.0.1", "suitecrm_db", [ReturnSingleDatabase=true]),
+    suitecrm_db_vw_hl7_kemenkes_diabetes = Source{[Schema="suitecrm_db",Item="vw_hl7_kemenkes_diabetes"]}[Data]
+in
+    suitecrm_db_vw_hl7_kemenkes_diabetes</pre>
+        </div>
+      </article>
+
+      <article class="card" style="margin-top: 16px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Standardisasi Semantik HL7 v2.5.1 &amp; HL7 FHIR R4</h2>
+            <p class="card-subtitle">Pemetaan entitas CRM SuiteCRM ke segmen klinis HL7 v2.5.1 dan resource HL7 FHIR R4 (anonim tanpa <code>PID-5</code>)</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-navy" id="btnPreviewFhir">Preview FHIR R4</button>
+            <button class="btn btn-light" id="btnDownloadFhir">⬇ Download FHIR (.json)</button>
+            <button class="btn btn-navy" id="btnPreviewHl7">Preview HL7 v2.5.1</button>
+            <button class="btn btn-light" id="btnDownloadHl7">⬇ Download HL7 (.hl7)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead>
+              <tr>
+                <th>SuiteCRM (CRM Generik)</th>
+                <th>HL7 v2.5.1 Segment</th>
+                <th>HL7 FHIR R4 Resource</th>
+                <th>Terminologi &amp; Standar Kode</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>contacts</code> (<code>last_name</code>=MRN)</td>
+                <td><code>PID</code> (<code>PID-3</code>, <code>PID-7</code>, <code>PID-8</code>, <code>PID-11</code>)</td>
+                <td><code>Patient</code> (tanpa <code>name</code>)</td>
+                <td>HL7 Table 0001 (<code>M/F/O/U</code>), MRN System</td>
+              </tr>
+              <tr>
+                <td><code>accounts</code> (Rumah Sakit) / Kunjungan</td>
+                <td><code>PV1</code> (<code>PV1-2</code>, <code>PV1-3</code>, <code>PV1-19</code>, <code>PV1-44</code>)</td>
+                <td><code>Encounter</code> (<code>AMB/IMP/EMER</code>)</td>
+                <td>HL7 Table 0004 (<code>O/I/E</code>), v3-ActCode</td>
+              </tr>
+              <tr>
+                <td>Diagnosa Klinis Pasien</td>
+                <td><code>DG1</code> (<code>DG1-2</code>, <code>DG1-3</code>, <code>DG1-4</code>, <code>DG1-6</code>)</td>
+                <td><code>Condition</code></td>
+                <td>ICD-10 (<code>I10</code>: <code>E10.9</code>/<code>E11.9</code>/<code>E11.65</code>), Table 0052 (<code>F</code>)</td>
+              </tr>
+              <tr>
+                <td>Hasil Lab HbA1c</td>
+                <td><code>OBX</code> (<code>OBX-2/3/5/6/7/8/11</code>)</td>
+                <td><code>Observation</code></td>
+                <td>LOINC <code>4548-4</code>, UCUM <code>%</code>, Table 0125 (<code>NM</code>), Table 0078 (<code>N/H/HH</code>), Table 0085 (<code>F</code>)</td>
+              </tr>
+              <tr>
+                <td>Transaksi / Biaya Perawatan</td>
+                <td><code>FT1</code> (<code>FT1-6</code>, <code>FT1-11</code>)</td>
+                <td><code>Claim</code></td>
+                <td>HL7 Table 0017 (<code>CG</code>), ISO-4217 (<code>IDR</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <pre class="code-block" id="interopPreview" style="display:none; max-height:300px; overflow:auto;"></pre>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <span>IFB-353 Basis Data Lanjut — Module 13: Analytics &amp; BI Integration</span>
+    <span>Single Source of Truth: MySQL <code>suitecrm_db.vw_hl7_kemenkes_diabetes</code> (SuiteCRM + Power BI + Web)</span>
+  </footer>
+
+  <div id="tooltip" role="tooltip"></div>
+
+  <script>
+    const FALLBACK_DATA = [{"mrn":"MRN-00001","dob":"1982-04-05","age":42,"gender":"F","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2025-01-19","month":"2025-01","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.5,"unit":"%","risk_flag":"H","risk":"Medium","cost":1960000},{"mrn":"MRN-00002","dob":"1952-11-23","age":72,"gender":"M","province":"Jawa Tengah","patient_class":"Outpatient","hospital":"RSUP Dr. Kariadi Semarang","visit_date":"2025-01-15","month":"2025-01","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":7.5,"unit":"%","risk_flag":"H","risk":"Medium","cost":1230000},{"mrn":"MRN-00003","dob":"1988-04-25","age":36,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2025-01-13","month":"2025-01","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.9,"unit":"%","risk_flag":"HH","risk":"High","cost":2860000},{"mrn":"MRN-00004","dob":"1973-02-18","age":52,"gender":"M","province":"DKI Jakarta","patient_class":"Inpatient","hospital":"RSUD Tarakan","visit_date":"2025-02-20","month":"2025-02","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.4,"unit":"%","risk_flag":"N","risk":"Low","cost":700000},{"mrn":"MRN-00005","dob":"1979-02-28","age":45,"gender":"M","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2025-02-13","month":"2025-02","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.0,"unit":"%","risk_flag":"HH","risk":"High","cost":5610000},{"mrn":"MRN-00006","dob":"1953-11-21","age":71,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RS Santosa Bandung","visit_date":"2025-02-06","month":"2025-02","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.5,"unit":"%","risk_flag":"H","risk":"Medium","cost":1470000},{"mrn":"MRN-00007","dob":"1994-04-27","age":30,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2025-03-13","month":"2025-03","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.6,"unit":"%","risk_flag":"HH","risk":"High","cost":5140000},{"mrn":"MRN-00008","dob":"1972-11-15","age":52,"gender":"F","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2025-03-08","month":"2025-03","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.5,"unit":"%","risk_flag":"HH","risk":"High","cost":10970000},{"mrn":"MRN-00009","dob":"1989-09-16","age":35,"gender":"M","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2025-03-28","month":"2025-03","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.7,"unit":"%","risk_flag":"HH","risk":"High","cost":6040000},{"mrn":"MRN-00010","dob":"1959-08-17","age":65,"gender":"F","province":"Jawa Barat","patient_class":"Emergency","hospital":"RS Santosa Bandung","visit_date":"2025-03-28","month":"2025-03","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.0,"unit":"%","risk_flag":"H","risk":"Medium","cost":2840000},{"mrn":"MRN-00011","dob":"1990-05-14","age":34,"gender":"F","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2025-04-24","month":"2025-04","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.7,"unit":"%","risk_flag":"H","risk":"Medium","cost":2290000},{"mrn":"MRN-00012","dob":"1957-09-20","age":67,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2025-04-25","month":"2025-04","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.5,"unit":"%","risk_flag":"HH","risk":"High","cost":2500000},{"mrn":"MRN-00013","dob":"1990-06-27","age":34,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2025-04-02","month":"2025-04","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":7.8,"unit":"%","risk_flag":"H","risk":"Medium","cost":1920000},{"mrn":"MRN-00014","dob":"1989-11-16","age":35,"gender":"M","province":"Sulawesi Selatan","patient_class":"Outpatient","hospital":"RSUP Dr. Wahidin Sudirohusodo Makassar","visit_date":"2025-05-09","month":"2025-05","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.4,"unit":"%","risk_flag":"HH","risk":"High","cost":7020000},{"mrn":"MRN-00015","dob":"1972-11-21","age":52,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUD Tarakan","visit_date":"2025-05-15","month":"2025-05","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.0,"unit":"%","risk_flag":"H","risk":"Medium","cost":2130000},{"mrn":"MRN-00016","dob":"1997-02-23","age":28,"gender":"M","province":"Jawa Tengah","patient_class":"Emergency","hospital":"RSUP Dr. Kariadi Semarang","visit_date":"2025-05-03","month":"2025-05","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":5.9,"unit":"%","risk_flag":"N","risk":"Low","cost":660000},{"mrn":"MRN-00017","dob":"1984-09-05","age":40,"gender":"F","province":"Jawa Timur","patient_class":"Inpatient","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2025-05-08","month":"2025-05","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.3,"unit":"%","risk_flag":"HH","risk":"High","cost":5960000},{"mrn":"MRN-00018","dob":"1971-08-28","age":53,"gender":"F","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2025-06-02","month":"2025-06","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.2,"unit":"%","risk_flag":"HH","risk":"High","cost":4590000},{"mrn":"MRN-00019","dob":"1989-07-06","age":35,"gender":"F","province":"Jawa Barat","patient_class":"Emergency","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2025-06-28","month":"2025-06","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.2,"unit":"%","risk_flag":"HH","risk":"High","cost":9960000},{"mrn":"MRN-00020","dob":"1992-04-06","age":33,"gender":"M","province":"DKI Jakarta","patient_class":"Inpatient","hospital":"RSUP Persahabatan","visit_date":"2025-06-07","month":"2025-06","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.3,"unit":"%","risk_flag":"N","risk":"Low","cost":630000},{"mrn":"MRN-00021","dob":"1979-07-23","age":45,"gender":"F","province":"Sulawesi Selatan","patient_class":"Outpatient","hospital":"RSUD Labuang Baji","visit_date":"2025-06-05","month":"2025-06","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":5.8,"unit":"%","risk_flag":"N","risk":"Low","cost":740000},{"mrn":"MRN-00022","dob":"1994-01-19","age":31,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUD Tarakan","visit_date":"2025-07-06","month":"2025-07","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.9,"unit":"%","risk_flag":"HH","risk":"High","cost":3070000},{"mrn":"MRN-00023","dob":"1972-02-19","age":53,"gender":"M","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RS Santosa Bandung","visit_date":"2025-07-02","month":"2025-07","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.1,"unit":"%","risk_flag":"HH","risk":"High","cost":6890000},{"mrn":"MRN-00024","dob":"1955-12-11","age":69,"gender":"M","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2025-07-05","month":"2025-07","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.9,"unit":"%","risk_flag":"H","risk":"Medium","cost":1890000},{"mrn":"MRN-00025","dob":"1993-09-07","age":31,"gender":"M","province":"DKI Jakarta","patient_class":"Inpatient","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2025-07-12","month":"2025-07","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.2,"unit":"%","risk_flag":"H","risk":"Medium","cost":2220000},{"mrn":"MRN-00026","dob":"1958-11-17","age":66,"gender":"F","province":"Jawa Barat","patient_class":"Emergency","hospital":"RS Santosa Bandung","visit_date":"2025-07-10","month":"2025-07","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.3,"unit":"%","risk_flag":"HH","risk":"High","cost":6610000},{"mrn":"MRN-00027","dob":"1980-05-20","age":45,"gender":"M","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2025-08-07","month":"2025-08","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.7,"unit":"%","risk_flag":"H","risk":"Medium","cost":2570000},{"mrn":"MRN-00028","dob":"1980-01-01","age":45,"gender":"F","province":"DKI Jakarta","patient_class":"Emergency","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2025-08-21","month":"2025-08","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.5,"unit":"%","risk_flag":"H","risk":"Medium","cost":2520000},{"mrn":"MRN-00029","dob":"1953-03-18","age":72,"gender":"M","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2025-08-19","month":"2025-08","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":5.8,"unit":"%","risk_flag":"N","risk":"Low","cost":540000},{"mrn":"MRN-00030","dob":"1954-04-22","age":71,"gender":"M","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RS Santosa Bandung","visit_date":"2025-08-28","month":"2025-08","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.1,"unit":"%","risk_flag":"HH","risk":"High","cost":4490000},{"mrn":"MRN-00031","dob":"1996-03-24","age":29,"gender":"F","province":"Sulawesi Selatan","patient_class":"Inpatient","hospital":"RSUD Labuang Baji","visit_date":"2025-09-26","month":"2025-09","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.5,"unit":"%","risk_flag":"HH","risk":"High","cost":6900000},{"mrn":"MRN-00032","dob":"1967-04-07","age":58,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2025-09-12","month":"2025-09","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.4,"unit":"%","risk_flag":"HH","risk":"High","cost":2700000},{"mrn":"MRN-00033","dob":"1980-02-25","age":45,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RS Santosa Bandung","visit_date":"2025-09-17","month":"2025-09","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.9,"unit":"%","risk_flag":"H","risk":"Medium","cost":960000},{"mrn":"MRN-00034","dob":"1960-05-02","age":65,"gender":"M","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2025-09-12","month":"2025-09","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.1,"unit":"%","risk_flag":"HH","risk":"High","cost":12220000},{"mrn":"MRN-00035","dob":"1981-01-23","age":44,"gender":"M","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUD Tarakan","visit_date":"2025-09-26","month":"2025-09","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.5,"unit":"%","risk_flag":"HH","risk":"High","cost":4150000},{"mrn":"MRN-00036","dob":"1955-06-20","age":70,"gender":"M","province":"DKI Jakarta","patient_class":"Emergency","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2025-10-24","month":"2025-10","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.2,"unit":"%","risk_flag":"HH","risk":"High","cost":7330000},{"mrn":"MRN-00037","dob":"1962-03-07","age":63,"gender":"F","province":"DKI Jakarta","patient_class":"Inpatient","hospital":"RSUP Persahabatan","visit_date":"2025-10-22","month":"2025-10","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.0,"unit":"%","risk_flag":"H","risk":"Medium","cost":3150000},{"mrn":"MRN-00038","dob":"1984-07-26","age":41,"gender":"F","province":"Jawa Tengah","patient_class":"Outpatient","hospital":"RSUD Dr. Moewardi Solo","visit_date":"2025-10-15","month":"2025-10","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.5,"unit":"%","risk_flag":"HH","risk":"High","cost":3920000},{"mrn":"MRN-00039","dob":"1992-04-22","age":33,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2025-10-05","month":"2025-10","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.6,"unit":"%","risk_flag":"H","risk":"Medium","cost":1050000},{"mrn":"MRN-00040","dob":"1952-12-13","age":72,"gender":"M","province":"DKI Jakarta","patient_class":"Inpatient","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2025-10-05","month":"2025-10","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.8,"unit":"%","risk_flag":"HH","risk":"High","cost":6110000},{"mrn":"MRN-00041","dob":"1953-09-15","age":72,"gender":"M","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2025-11-28","month":"2025-11","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.6,"unit":"%","risk_flag":"H","risk":"Medium","cost":2010000},{"mrn":"MRN-00042","dob":"1962-08-06","age":63,"gender":"F","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2025-11-15","month":"2025-11","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.3,"unit":"%","risk_flag":"HH","risk":"High","cost":6870000},{"mrn":"MRN-00043","dob":"1980-08-03","age":45,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2025-11-09","month":"2025-11","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":5.9,"unit":"%","risk_flag":"N","risk":"Low","cost":430000},{"mrn":"MRN-00044","dob":"1952-04-03","age":73,"gender":"M","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUP Persahabatan","visit_date":"2025-11-18","month":"2025-11","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.1,"unit":"%","risk_flag":"HH","risk":"High","cost":5770000},{"mrn":"MRN-00045","dob":"1967-01-12","age":58,"gender":"F","province":"DKI Jakarta","patient_class":"Inpatient","hospital":"RSUP Persahabatan","visit_date":"2025-11-28","month":"2025-11","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.7,"unit":"%","risk_flag":"HH","risk":"High","cost":12750000},{"mrn":"MRN-00046","dob":"1980-07-16","age":45,"gender":"M","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2025-12-22","month":"2025-12","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.3,"unit":"%","risk_flag":"N","risk":"Low","cost":1070000},{"mrn":"MRN-00047","dob":"1972-10-19","age":53,"gender":"M","province":"Jawa Tengah","patient_class":"Outpatient","hospital":"RSUP Dr. Kariadi Semarang","visit_date":"2025-12-21","month":"2025-12","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.4,"unit":"%","risk_flag":"N","risk":"Low","cost":490000},{"mrn":"MRN-00048","dob":"1968-06-11","age":57,"gender":"M","province":"Jawa Timur","patient_class":"Inpatient","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2025-12-09","month":"2025-12","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.5,"unit":"%","risk_flag":"HH","risk":"High","cost":5740000},{"mrn":"MRN-00049","dob":"1975-04-21","age":50,"gender":"M","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RS Santosa Bandung","visit_date":"2025-12-02","month":"2025-12","year":"2025","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.4,"unit":"%","risk_flag":"N","risk":"Low","cost":650000},{"mrn":"MRN-00050","dob":"1967-11-04","age":58,"gender":"M","province":"Jawa Tengah","patient_class":"Inpatient","hospital":"RSUP Dr. Kariadi Semarang","visit_date":"2025-12-15","month":"2025-12","year":"2025","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.2,"unit":"%","risk_flag":"HH","risk":"High","cost":6230000},{"mrn":"MRN-00051","dob":"1960-01-10","age":65,"gender":"M","province":"Jawa Tengah","patient_class":"Emergency","hospital":"RSUD Dr. Moewardi Solo","visit_date":"2025-12-13","month":"2025-12","year":"2025","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.1,"unit":"%","risk_flag":"HH","risk":"High","cost":6350000},{"mrn":"MRN-00052","dob":"1955-10-26","age":70,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RS Santosa Bandung","visit_date":"2026-01-26","month":"2026-01","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.1,"unit":"%","risk_flag":"HH","risk":"High","cost":3080000},{"mrn":"MRN-00053","dob":"1967-02-14","age":58,"gender":"F","province":"Sulawesi Selatan","patient_class":"Outpatient","hospital":"RSUD Labuang Baji","visit_date":"2026-01-23","month":"2026-01","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.8,"unit":"%","risk_flag":"H","risk":"Medium","cost":1470000},{"mrn":"MRN-00054","dob":"1952-10-09","age":73,"gender":"F","province":"DKI Jakarta","patient_class":"Emergency","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2026-01-27","month":"2026-01","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.5,"unit":"%","risk_flag":"H","risk":"Medium","cost":2620000},{"mrn":"MRN-00055","dob":"1967-06-06","age":58,"gender":"M","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUP Persahabatan","visit_date":"2026-01-26","month":"2026-01","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.1,"unit":"%","risk_flag":"HH","risk":"High","cost":4820000},{"mrn":"MRN-00056","dob":"1993-04-24","age":32,"gender":"M","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUD Tarakan","visit_date":"2026-01-25","month":"2026-01","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.6,"unit":"%","risk_flag":"HH","risk":"High","cost":6260000},{"mrn":"MRN-00057","dob":"1984-07-23","age":41,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RS Santosa Bandung","visit_date":"2026-02-19","month":"2026-02","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.9,"unit":"%","risk_flag":"HH","risk":"High","cost":7120000},{"mrn":"MRN-00058","dob":"1981-05-09","age":44,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RS Santosa Bandung","visit_date":"2026-02-07","month":"2026-02","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.3,"unit":"%","risk_flag":"HH","risk":"High","cost":4050000},{"mrn":"MRN-00059","dob":"1981-12-19","age":44,"gender":"F","province":"Sulawesi Selatan","patient_class":"Inpatient","hospital":"RSUD Labuang Baji","visit_date":"2026-02-04","month":"2026-02","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.1,"unit":"%","risk_flag":"H","risk":"Medium","cost":2760000},{"mrn":"MRN-00060","dob":"1981-01-02","age":45,"gender":"M","province":"Jawa Tengah","patient_class":"Inpatient","hospital":"RSUP Dr. Kariadi Semarang","visit_date":"2026-02-21","month":"2026-02","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.3,"unit":"%","risk_flag":"HH","risk":"High","cost":13170000},{"mrn":"MRN-00061","dob":"1970-06-06","age":55,"gender":"F","province":"Sulawesi Selatan","patient_class":"Outpatient","hospital":"RSUD Labuang Baji","visit_date":"2026-02-28","month":"2026-02","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.1,"unit":"%","risk_flag":"HH","risk":"High","cost":3120000},{"mrn":"MRN-00062","dob":"1962-05-03","age":63,"gender":"M","province":"Sulawesi Selatan","patient_class":"Inpatient","hospital":"RSUP Dr. Wahidin Sudirohusodo Makassar","visit_date":"2026-03-18","month":"2026-03","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.7,"unit":"%","risk_flag":"HH","risk":"High","cost":7910000},{"mrn":"MRN-00063","dob":"1979-10-14","age":46,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUD Tarakan","visit_date":"2026-03-02","month":"2026-03","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.3,"unit":"%","risk_flag":"HH","risk":"High","cost":4240000},{"mrn":"MRN-00064","dob":"1988-04-06","age":37,"gender":"M","province":"Jawa Tengah","patient_class":"Outpatient","hospital":"RSUP Dr. Kariadi Semarang","visit_date":"2026-03-01","month":"2026-03","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.4,"unit":"%","risk_flag":"HH","risk":"High","cost":2770000},{"mrn":"MRN-00065","dob":"1954-08-03","age":71,"gender":"F","province":"Jawa Timur","patient_class":"Inpatient","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2026-03-26","month":"2026-03","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.7,"unit":"%","risk_flag":"HH","risk":"High","cost":7490000},{"mrn":"MRN-00066","dob":"1957-03-09","age":68,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2026-03-02","month":"2026-03","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.7,"unit":"%","risk_flag":"HH","risk":"High","cost":7270000},{"mrn":"MRN-00067","dob":"1969-12-10","age":56,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2026-03-17","month":"2026-03","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.1,"unit":"%","risk_flag":"HH","risk":"High","cost":6120000},{"mrn":"MRN-00068","dob":"1997-02-08","age":29,"gender":"F","province":"Sulawesi Selatan","patient_class":"Inpatient","hospital":"RSUP Dr. Wahidin Sudirohusodo Makassar","visit_date":"2026-04-25","month":"2026-04","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":5.8,"unit":"%","risk_flag":"N","risk":"Low","cost":1340000},{"mrn":"MRN-00069","dob":"1981-03-19","age":45,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUP Persahabatan","visit_date":"2026-04-03","month":"2026-04","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.9,"unit":"%","risk_flag":"H","risk":"Medium","cost":1120000},{"mrn":"MRN-00070","dob":"1954-08-10","age":71,"gender":"F","province":"Jawa Tengah","patient_class":"Inpatient","hospital":"RSUD Dr. Moewardi Solo","visit_date":"2026-04-27","month":"2026-04","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.0,"unit":"%","risk_flag":"N","risk":"Low","cost":870000},{"mrn":"MRN-00071","dob":"1966-01-22","age":60,"gender":"F","province":"Sumatera Utara","patient_class":"Outpatient","hospital":"RSUD Dr. Pirngadi Medan","visit_date":"2026-04-14","month":"2026-04","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.0,"unit":"%","risk_flag":"HH","risk":"High","cost":6680000},{"mrn":"MRN-00072","dob":"1981-09-05","age":44,"gender":"M","province":"Sulawesi Selatan","patient_class":"Outpatient","hospital":"RSUD Labuang Baji","visit_date":"2026-04-23","month":"2026-04","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.2,"unit":"%","risk_flag":"HH","risk":"High","cost":4510000},{"mrn":"MRN-00073","dob":"1963-07-03","age":62,"gender":"M","province":"Jawa Barat","patient_class":"Emergency","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2026-05-15","month":"2026-05","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.1,"unit":"%","risk_flag":"HH","risk":"High","cost":6930000},{"mrn":"MRN-00074","dob":"1968-04-15","age":58,"gender":"F","province":"Jawa Tengah","patient_class":"Emergency","hospital":"RSUD Dr. Moewardi Solo","visit_date":"2026-05-07","month":"2026-05","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.0,"unit":"%","risk_flag":"HH","risk":"High","cost":4320000},{"mrn":"MRN-00075","dob":"1966-05-27","age":59,"gender":"F","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RS Santosa Bandung","visit_date":"2026-05-10","month":"2026-05","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.1,"unit":"%","risk_flag":"HH","risk":"High","cost":6740000},{"mrn":"MRN-00076","dob":"1976-06-18","age":49,"gender":"F","province":"Jawa Timur","patient_class":"Emergency","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2026-05-15","month":"2026-05","year":"2026","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.7,"unit":"%","risk_flag":"HH","risk":"High","cost":6300000},{"mrn":"MRN-00077","dob":"1996-06-24","age":29,"gender":"F","province":"DKI Jakarta","patient_class":"Emergency","hospital":"RSUP Persahabatan","visit_date":"2026-05-13","month":"2026-05","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.1,"unit":"%","risk_flag":"HH","risk":"High","cost":5290000},{"mrn":"MRN-00078","dob":"1966-10-11","age":59,"gender":"M","province":"Sumatera Utara","patient_class":"Outpatient","hospital":"RSUD Dr. Pirngadi Medan","visit_date":"2026-05-04","month":"2026-05","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.6,"unit":"%","risk_flag":"HH","risk":"High","cost":5940000},{"mrn":"MRN-00079","dob":"1982-06-20","age":44,"gender":"F","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2026-06-28","month":"2026-06","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.6,"unit":"%","risk_flag":"HH","risk":"High","cost":5160000},{"mrn":"MRN-00080","dob":"1959-02-08","age":67,"gender":"M","province":"Jawa Tengah","patient_class":"Inpatient","hospital":"RSUD Dr. Moewardi Solo","visit_date":"2026-06-08","month":"2026-06","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.0,"unit":"%","risk_flag":"N","risk":"Low","cost":1230000},{"mrn":"MRN-00081","dob":"1954-05-01","age":72,"gender":"M","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2026-06-10","month":"2026-06","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.6,"unit":"%","risk_flag":"H","risk":"Medium","cost":1760000},{"mrn":"MRN-00082","dob":"1993-10-28","age":32,"gender":"M","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUD Tarakan","visit_date":"2026-06-08","month":"2026-06","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":8.4,"unit":"%","risk_flag":"HH","risk":"High","cost":4630000},{"mrn":"MRN-00083","dob":"1969-05-22","age":57,"gender":"M","province":"Jawa Tengah","patient_class":"Emergency","hospital":"RSUP Dr. Kariadi Semarang","visit_date":"2026-06-15","month":"2026-06","year":"2026","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.9,"unit":"%","risk_flag":"H","risk":"Medium","cost":2510000},{"mrn":"MRN-00084","dob":"1986-07-28","age":39,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2026-06-13","month":"2026-06","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.5,"unit":"%","risk_flag":"HH","risk":"High","cost":4980000},{"mrn":"MRN-00085","dob":"1981-01-19","age":45,"gender":"F","province":"Sumatera Utara","patient_class":"Inpatient","hospital":"RSUP H. Adam Malik Medan","visit_date":"2026-07-20","month":"2026-07","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.1,"unit":"%","risk_flag":"HH","risk":"High","cost":7970000},{"mrn":"MRN-00086","dob":"1959-05-22","age":67,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2026-07-21","month":"2026-07","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":7.7,"unit":"%","risk_flag":"H","risk":"Medium","cost":1820000},{"mrn":"MRN-00087","dob":"1952-03-03","age":74,"gender":"F","province":"Sumatera Utara","patient_class":"Outpatient","hospital":"RSUD Dr. Pirngadi Medan","visit_date":"2026-07-24","month":"2026-07","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.9,"unit":"%","risk_flag":"HH","risk":"High","cost":5570000},{"mrn":"MRN-00088","dob":"1968-05-24","age":58,"gender":"F","province":"Sumatera Utara","patient_class":"Emergency","hospital":"RSUP H. Adam Malik Medan","visit_date":"2026-07-15","month":"2026-07","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.7,"unit":"%","risk_flag":"HH","risk":"High","cost":8170000},{"mrn":"MRN-00089","dob":"1998-05-18","age":28,"gender":"F","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2026-07-22","month":"2026-07","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.2,"unit":"%","risk_flag":"H","risk":"Medium","cost":3020000},{"mrn":"MRN-00090","dob":"1968-01-20","age":58,"gender":"M","province":"Sumatera Utara","patient_class":"Outpatient","hospital":"RSUD Dr. Pirngadi Medan","visit_date":"2026-07-20","month":"2026-07","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.1,"unit":"%","risk_flag":"HH","risk":"High","cost":5030000},{"mrn":"MRN-00091","dob":"1996-01-10","age":30,"gender":"M","province":"Sulawesi Selatan","patient_class":"Outpatient","hospital":"RSUP Dr. Wahidin Sudirohusodo Makassar","visit_date":"2026-08-04","month":"2026-08","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.1,"unit":"%","risk_flag":"HH","risk":"High","cost":5610000},{"mrn":"MRN-00092","dob":"1972-11-04","age":53,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2026-08-09","month":"2026-08","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.5,"unit":"%","risk_flag":"H","risk":"Medium","cost":1400000},{"mrn":"MRN-00093","dob":"1964-11-12","age":61,"gender":"F","province":"Jawa Barat","patient_class":"Emergency","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2026-08-07","month":"2026-08","year":"2026","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.1,"unit":"%","risk_flag":"HH","risk":"High","cost":4580000},{"mrn":"MRN-00094","dob":"1995-06-08","age":31,"gender":"M","province":"Sulawesi Selatan","patient_class":"Inpatient","hospital":"RSUP Dr. Wahidin Sudirohusodo Makassar","visit_date":"2026-08-03","month":"2026-08","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.8,"unit":"%","risk_flag":"HH","risk":"High","cost":8020000},{"mrn":"MRN-00095","dob":"1981-03-05","age":45,"gender":"M","province":"Jawa Tengah","patient_class":"Inpatient","hospital":"RSUP Dr. Kariadi Semarang","visit_date":"2026-08-04","month":"2026-08","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":5.7,"unit":"%","risk_flag":"N","risk":"Low","cost":1380000},{"mrn":"MRN-00096","dob":"1997-03-09","age":29,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RS Santosa Bandung","visit_date":"2026-08-14","month":"2026-08","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":9.4,"unit":"%","risk_flag":"HH","risk":"High","cost":5540000},{"mrn":"MRN-00097","dob":"1959-01-24","age":67,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Saiful Anwar Malang","visit_date":"2026-09-15","month":"2026-09","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":9.8,"unit":"%","risk_flag":"HH","risk":"High","cost":5870000},{"mrn":"MRN-00098","dob":"1967-12-15","age":58,"gender":"M","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2026-09-11","month":"2026-09","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.8,"unit":"%","risk_flag":"H","risk":"Medium","cost":2130000},{"mrn":"MRN-00099","dob":"1969-09-20","age":56,"gender":"F","province":"DKI Jakarta","patient_class":"Inpatient","hospital":"RSUD Tarakan","visit_date":"2026-09-04","month":"2026-09","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.6,"unit":"%","risk_flag":"HH","risk":"High","cost":7750000},{"mrn":"MRN-00100","dob":"1972-06-27","age":54,"gender":"M","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUP Persahabatan","visit_date":"2026-09-24","month":"2026-09","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.4,"unit":"%","risk_flag":"HH","risk":"High","cost":5640000},{"mrn":"MRN-00101","dob":"1994-02-27","age":32,"gender":"F","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUD Al-Ihsan Bandung","visit_date":"2026-09-04","month":"2026-09","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.1,"unit":"%","risk_flag":"N","risk":"Low","cost":690000},{"mrn":"MRN-00102","dob":"1972-06-28","age":54,"gender":"M","province":"Jawa Tengah","patient_class":"Emergency","hospital":"RSUD Dr. Moewardi Solo","visit_date":"2026-09-28","month":"2026-09","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.8,"unit":"%","risk_flag":"H","risk":"Medium","cost":2180000},{"mrn":"MRN-00103","dob":"1989-11-16","age":36,"gender":"M","province":"Jawa Barat","patient_class":"Inpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2026-10-12","month":"2026-10","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.8,"unit":"%","risk_flag":"HH","risk":"High","cost":13170000},{"mrn":"MRN-00104","dob":"1960-11-27","age":65,"gender":"M","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2026-10-06","month":"2026-10","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.2,"unit":"%","risk_flag":"HH","risk":"High","cost":5440000},{"mrn":"MRN-00105","dob":"1962-11-13","age":63,"gender":"M","province":"Jawa Barat","patient_class":"Emergency","hospital":"RS Santosa Bandung","visit_date":"2026-10-21","month":"2026-10","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.8,"unit":"%","risk_flag":"H","risk":"Medium","cost":2360000},{"mrn":"MRN-00106","dob":"1988-06-10","age":38,"gender":"F","province":"Jawa Timur","patient_class":"Outpatient","hospital":"RSUD Dr. Soetomo Surabaya","visit_date":"2026-10-02","month":"2026-10","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":7.7,"unit":"%","risk_flag":"H","risk":"Medium","cost":1070000},{"mrn":"MRN-00107","dob":"1967-10-15","age":59,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2026-10-25","month":"2026-10","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.1,"unit":"%","risk_flag":"N","risk":"Low","cost":710000},{"mrn":"MRN-00108","dob":"1996-04-13","age":30,"gender":"F","province":"Sulawesi Selatan","patient_class":"Outpatient","hospital":"RSUP Dr. Wahidin Sudirohusodo Makassar","visit_date":"2026-10-01","month":"2026-10","year":"2026","icd10":"E10.9","diagnosis":"Type 1 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.8,"unit":"%","risk_flag":"HH","risk":"High","cost":4640000},{"mrn":"MRN-00109","dob":"1998-08-24","age":28,"gender":"M","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2026-11-13","month":"2026-11","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.9,"unit":"%","risk_flag":"H","risk":"Medium","cost":1640000},{"mrn":"MRN-00110","dob":"1971-01-15","age":55,"gender":"M","province":"Sulawesi Selatan","patient_class":"Outpatient","hospital":"RSUD Labuang Baji","visit_date":"2026-11-19","month":"2026-11","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":8.3,"unit":"%","risk_flag":"HH","risk":"High","cost":4930000},{"mrn":"MRN-00111","dob":"1978-03-26","age":48,"gender":"M","province":"Sulawesi Selatan","patient_class":"Inpatient","hospital":"RSUD Labuang Baji","visit_date":"2026-11-27","month":"2026-11","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.4,"unit":"%","risk_flag":"H","risk":"Medium","cost":2020000},{"mrn":"MRN-00112","dob":"1965-02-13","age":61,"gender":"F","province":"Sumatera Utara","patient_class":"Outpatient","hospital":"RSUD Dr. Pirngadi Medan","visit_date":"2026-11-08","month":"2026-11","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.7,"unit":"%","risk_flag":"H","risk":"Medium","cost":1140000},{"mrn":"MRN-00113","dob":"1952-11-27","age":73,"gender":"F","province":"Jawa Barat","patient_class":"Outpatient","hospital":"RSUP Dr. Hasan Sadikin Bandung","visit_date":"2026-11-05","month":"2026-11","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":6.2,"unit":"%","risk_flag":"N","risk":"Low","cost":750000},{"mrn":"MRN-00114","dob":"1969-10-25","age":57,"gender":"F","province":"Jawa Tengah","patient_class":"Emergency","hospital":"RSUD Dr. Moewardi Solo","visit_date":"2026-11-28","month":"2026-11","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.4,"unit":"%","risk_flag":"H","risk":"Medium","cost":2640000},{"mrn":"MRN-00115","dob":"1981-10-02","age":45,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUPN Dr. Cipto Mangunkusumo","visit_date":"2026-12-10","month":"2026-12","year":"2026","icd10":"E11.9","diagnosis":"Type 2 diabetes mellitus without complications","loinc":"4548-4","hba1c":7.1,"unit":"%","risk_flag":"H","risk":"Medium","cost":1500000},{"mrn":"MRN-00116","dob":"1959-10-17","age":67,"gender":"M","province":"DKI Jakarta","patient_class":"Emergency","hospital":"RSUD Tarakan","visit_date":"2026-12-18","month":"2026-12","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":7.7,"unit":"%","risk_flag":"H","risk":"Medium","cost":2940000},{"mrn":"MRN-00117","dob":"1966-03-02","age":60,"gender":"F","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUP Persahabatan","visit_date":"2026-12-23","month":"2026-12","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":7.7,"unit":"%","risk_flag":"H","risk":"Medium","cost":1820000},{"mrn":"MRN-00118","dob":"1975-06-10","age":51,"gender":"M","province":"DKI Jakarta","patient_class":"Outpatient","hospital":"RSUP Persahabatan","visit_date":"2026-12-22","month":"2026-12","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":10.1,"unit":"%","risk_flag":"HH","risk":"High","cost":3050000},{"mrn":"MRN-00119","dob":"1980-05-24","age":46,"gender":"F","province":"Sumatera Utara","patient_class":"Outpatient","hospital":"RSUP H. Adam Malik Medan","visit_date":"2026-12-11","month":"2026-12","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.2,"unit":"%","risk_flag":"HH","risk":"High","cost":5100000},{"mrn":"MRN-00120","dob":"1979-09-13","age":47,"gender":"M","province":"Jawa Tengah","patient_class":"Outpatient","hospital":"RSUD Dr. Moewardi Solo","visit_date":"2026-12-27","month":"2026-12","year":"2026","icd10":"E11.65","diagnosis":"Type 2 diabetes mellitus with hyperglycemia","loinc":"4548-4","hba1c":11.3,"unit":"%","risk_flag":"HH","risk":"High","cost":6920000}];
+
+    const RISK_ORDER = ['High', 'Medium', 'Low'];
+    const RISK_COLORS = { High: '#DC2626', Medium: '#D97706', Low: '#059669' };
+    const CLASS_ORDER = ['Outpatient', 'Inpatient', 'Emergency'];
+    const CLASS_COLORS = { Outpatient: '#0F4C81', Inpatient: '#0D9488', Emergency: '#DC2626' };
+    const ICD_LABELS = {
+      'E11.9': 'DM Tipe 2 (tanpa komplikasi)',
+      'E11.65': 'DM Tipe 2 (hiperglikemia)',
+      'E10.9': 'DM Tipe 1 (tanpa komplikasi)',
+    };
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    const LS_SUITECRM = 'bi_hl7_suitecrm_url';
+    const LS_PBI = 'bi_hl7_pbi_embed_url';
+
+    let RAW_DATA = FALLBACK_DATA.slice();
+    let ALL_PROVINCES = [];
+    let ALL_YEARS = [];
+    let ALL_MONTHS = [];
+
+    let liveMeta = {
+      isLive: false,
+      source: 'Snapshot Mode (Embedded hl7_diabetes_bi.csv)',
+      exportUrl: null,
+      fetchedAt: null,
+      error: null,
+      suitecrm: {
+        database: 'suitecrm_db',
+        host: '127.0.0.1',
+        port: 3306,
+        contacts_active: null,
+        accounts_active: null,
+        hl7_patients: FALLBACK_DATA.length,
+        last_contact_sync: null,
+        url: 'http://localhost/SuiteCRM/public',
+      },
+    };
+
+    const state = {
+      province: 'ALL',
+      risk: 'ALL',
+      patientClass: 'ALL',
+      year: 'ALL',
+      showForecast: true,
+      horizon: 10,
+      hospitalSearch: '',
+      sortCol: 'patients',
+      sortDir: 'desc',
+    };
+
+    function recomputeDimensions() {
+      ALL_PROVINCES = Array.from(new Set(RAW_DATA.map(d => d.province))).sort();
+      ALL_YEARS = Array.from(new Set(RAW_DATA.map(d => d.year))).sort();
+      ALL_MONTHS = Array.from(new Set(RAW_DATA.map(d => d.month))).sort();
+      if (state.province !== 'ALL' && !ALL_PROVINCES.includes(state.province)) state.province = 'ALL';
+      if (state.year !== 'ALL' && !ALL_YEARS.includes(state.year)) state.year = 'ALL';
+    }
+
+    recomputeDimensions();
+
+    const tooltip = document.getElementById('tooltip');
+
+    function showTooltip(evt, html) {
+      tooltip.innerHTML = html;
+      tooltip.style.opacity = '1';
+      moveTooltip(evt);
+    }
+
+    function moveTooltip(evt) {
+      const pad = 14;
+      const rect = tooltip.getBoundingClientRect();
+      let left = evt.clientX + pad;
+      let top = evt.clientY + pad;
+      if (left + rect.width > window.innerWidth - 10) left = evt.clientX - rect.width - pad;
+      if (top + rect.height > window.innerHeight - 10) top = evt.clientY - rect.height - pad;
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = top + 'px';
+    }
+
+    function hideTooltip() { tooltip.style.opacity = '0'; }
+
+    function fmtIDR(n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
+
+    function fmtIDRCompact(n) {
+      if (n >= 1e9) return 'Rp ' + (n / 1e9).toFixed(2).replace('.', ',') + ' M';
+      if (n >= 1e6) return 'Rp ' + (n / 1e6).toFixed(2).replace('.', ',') + ' Jt';
+      if (n >= 1e3) return 'Rp ' + (n / 1e3).toFixed(0) + ' Rb';
+      return fmtIDR(n);
+    }
+
+    function fmtMonth(ym) {
+      const [y, m] = ym.split('-');
+      return MONTH_NAMES[parseInt(m, 10) - 1] + ' ' + y.slice(2);
+    }
+
+    function addMonths(ym, offset) {
+      const [yStr, mStr] = ym.split('-');
+      const d = new Date(parseInt(yStr, 10), parseInt(mStr, 10) - 1 + offset, 1);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getFilteredData() {
+      return RAW_DATA.filter(d => {
+        if (state.province !== 'ALL' && d.province !== state.province) return false;
+        if (state.risk !== 'ALL' && d.risk !== state.risk) return false;
+        if (state.patientClass !== 'ALL' && d.patient_class !== state.patientClass) return false;
+        if (state.year !== 'ALL' && d.year !== state.year) return false;
+        return true;
+      });
+    }
+
+    function buildFilterPills(containerId, items, stateKey, classMap = {}) {
+      const el = document.getElementById(containerId);
+      const label = el.querySelector('.filter-label');
+      el.innerHTML = '';
+      el.appendChild(label);
+
+      const allBtn = document.createElement('button');
+      allBtn.className = 'pill' + (state[stateKey] === 'ALL' ? ' active' : '');
+      allBtn.textContent = 'Semua';
+      allBtn.onclick = () => { state[stateKey] = 'ALL'; renderAll(); };
+      el.appendChild(allBtn);
+
+      items.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'pill' + (classMap[item] ? ' ' + classMap[item] : '') + (state[stateKey] === item ? ' active' : '');
+        btn.textContent = item;
+        btn.onclick = () => { state[stateKey] = state[stateKey] === item ? 'ALL' : item; renderAll(); };
+        el.appendChild(btn);
+      });
+    }
+
+    function renderFilters() {
+      buildFilterPills('filterProvince', ALL_PROVINCES, 'province');
+      buildFilterPills('filterRisk', RISK_ORDER, 'risk', { High: 'risk-high', Medium: 'risk-med', Low: 'risk-low' });
+      buildFilterPills('filterClass', CLASS_ORDER, 'patientClass');
+      buildFilterPills('filterYear', ALL_YEARS, 'year');
+    }
+
+    function renderKPIs(data) {
+      const n = data.length;
+      document.getElementById('liveCounter').textContent = `Menampilkan ${n} dari ${RAW_DATA.length} pasien`;
+
+      if (n === 0) {
+        document.getElementById('kpiTotalPatients').textContent = '0';
+        document.getElementById('kpiTotalSub').innerHTML = 'Tidak ada data sesuai filter';
+        document.getElementById('kpiAvgHbA1c').textContent = '–';
+        document.getElementById('kpiHbA1cSub').innerHTML = '';
+        document.getElementById('kpiAvgCost').textContent = 'Rp 0';
+        document.getElementById('kpiAvgCostSub').innerHTML = '';
+        document.getElementById('kpiTotalCost').textContent = 'Rp 0';
+        document.getElementById('kpiTotalCostSub').innerHTML = '';
+        return;
+      }
+
+      const highCount = data.filter(d => d.risk === 'High').length;
+      const highPct = ((highCount / n) * 100).toFixed(1).replace('.', ',');
+      const avgHb = data.reduce((s, d) => s + d.hba1c, 0) / n;
+      const totalCost = data.reduce((s, d) => s + d.cost, 0);
+      const avgCost = totalCost / n;
+      const uniqueHosp = new Set(data.map(d => d.hospital)).size;
+      const uniqueProv = new Set(data.map(d => d.province)).size;
+
+      document.getElementById('kpiTotalPatients').textContent = n.toLocaleString('id-ID');
+      document.getElementById('kpiTotalSub').innerHTML = `<span class="tag tag-high">${highCount} High Risk (${highPct}%)</span>`;
+
+      document.getElementById('kpiAvgHbA1c').textContent = avgHb.toFixed(2).replace('.', ',') + '%';
+      let hbTag = '<span class="tag tag-low">&lt; 7,0% Target Terkontrol</span>';
+      if (avgHb >= 8.0) hbTag = '<span class="tag tag-high">&ge; 8,0% Tidak Terkontrol</span>';
+      else if (avgHb >= 7.0) hbTag = '<span class="tag tag-med">7,0–7,9% Perlu Pengawasan</span>';
+      document.getElementById('kpiHbA1cSub').innerHTML = hbTag;
+
+      document.getElementById('kpiAvgCost').textContent = fmtIDRCompact(avgCost);
+      document.getElementById('kpiAvgCostSub').innerHTML = `<span>${fmtIDR(avgCost)} / pasien</span>`;
+
+      document.getElementById('kpiTotalCost').textContent = fmtIDRCompact(totalCost);
+      document.getElementById('kpiTotalCostSub').innerHTML = `<span>${fmtIDR(totalCost)}</span> • <span class="tag tag-navy">${uniqueHosp} RS / ${uniqueProv} Prov</span>`;
+    }
+
+    function renderRiskDonut(data) {
+      const wrap = document.getElementById('riskDonutWrap');
+      if (data.length === 0) { wrap.innerHTML = '<div class="empty-state">Tidak ada data untuk filter ini.</div>'; return; }
+
+      const total = data.length;
+      const counts = RISK_ORDER.map(r => {
+        const subset = data.filter(d => d.risk === r);
+        const avgHb = subset.length ? subset.reduce((s, d) => s + d.hba1c, 0) / subset.length : 0;
+        const cost = subset.reduce((s, d) => s + d.cost, 0);
+        return { risk: r, count: subset.length, pct: (subset.length / total) * 100, avgHb, cost };
+      });
+
+      const size = 180, cx = 90, cy = 90, r = 68, sw = 28, circ = 2 * Math.PI * r;
+      let offset = 0;
+
+      const slicesSvg = counts.map(c => {
+        if (c.count === 0) return '';
+        const dash = (c.count / total) * circ;
+        const isActive = state.risk === 'ALL' || state.risk === c.risk;
+        const part = `<circle class="interactive-el" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${RISK_COLORS[c.risk]}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" opacity="${isActive ? 1 : 0.28}" data-risk="${c.risk}"></circle>`;
+        offset += dash;
+        return part;
+      }).join('');
+
+      const legendHtml = counts.map(c => {
+        const dimmed = state.risk !== 'ALL' && state.risk !== c.risk ? ' dimmed' : '';
+        return `<div class="legend-item${dimmed}" data-risk="${c.risk}"><span class="legend-left"><span class="legend-dot" style="background:${RISK_COLORS[c.risk]}"></span>${c.risk}</span><span class="legend-right">${c.count} (${c.pct.toFixed(1).replace('.', ',')}%)</span></div>`;
+      }).join('');
+
+      wrap.innerHTML = `<div class="donut-flex"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#F1F5F9" stroke-width="${sw}"></circle>${slicesSvg}<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="26" font-weight="800" fill="#0F172A">${total}</text><text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="11" font-weight="600" fill="#64748B">Pasien</text></svg><div class="legend-list">${legendHtml}</div></div>`;
+
+      wrap.querySelectorAll('[data-risk]').forEach(el => {
+        const rk = el.getAttribute('data-risk');
+        const info = counts.find(c => c.risk === rk);
+        el.addEventListener('mouseenter', e => showTooltip(e, `<strong>${rk} Risk</strong><br>Pasien: ${info.count} (${info.pct.toFixed(1).replace('.', ',')}%)<br>Rata-rata HbA1c: ${info.avgHb.toFixed(2).replace('.', ',')}%<br>Total Biaya: ${fmtIDR(info.cost)}`));
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+        el.addEventListener('click', () => { state.risk = state.risk === rk ? 'ALL' : rk; renderAll(); });
+      });
+    }
+
+    function renderProvinceBar(data) {
+      const wrap = document.getElementById('provinceBarWrap');
+      if (data.length === 0) { wrap.innerHTML = '<div class="empty-state">Tidak ada data untuk filter ini.</div>'; return; }
+
+      const map = {};
+      data.forEach(d => {
+        if (!map[d.province]) map[d.province] = { province: d.province, count: 0, high: 0, hbSum: 0, cost: 0 };
+        map[d.province].count++;
+        if (d.risk === 'High') map[d.province].high++;
+        map[d.province].hbSum += d.hba1c;
+        map[d.province].cost += d.cost;
+      });
+      const items = Object.values(map).sort((a, b) => b.count - a.count);
+      const maxVal = Math.max(...items.map(i => i.count), 1);
+
+      const width = 420, rowH = 34, padL = 122, padR = 54, padT = 8;
+      const height = padT + items.length * rowH + 8;
+      const chartW = width - padL - padR;
+
+      const bars = items.map((it, idx) => {
+        const y = padT + idx * rowH;
+        const bw = (it.count / maxVal) * chartW;
+        const active = state.province === 'ALL' || state.province === it.province;
+        const fill = idx < 2 ? '#0F4C81' : '#0D9488';
+        return `<g class="interactive-el" data-prov="${escHtml(it.province)}" opacity="${active ? 1 : 0.35}"><text x="${padL - 8}" y="${y + 18}" text-anchor="end" font-size="11.5" font-weight="600" fill="#334155">${escHtml(it.province)}</text><rect x="${padL}" y="${y + 5}" width="${chartW}" height="20" rx="5" fill="#F1F5F9"></rect><rect x="${padL}" y="${y + 5}" width="${Math.max(bw, 4).toFixed(1)}" height="20" rx="5" fill="${fill}"></rect><text x="${padL + bw + 6}" y="${y + 18}" font-size="11.5" font-weight="700" fill="#0F172A">${it.count}</text></g>`;
+      }).join('');
+
+      wrap.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}">${bars}</svg>`;
+
+      wrap.querySelectorAll('[data-prov]').forEach(el => {
+        const prov = el.getAttribute('data-prov');
+        const info = map[prov];
+        el.addEventListener('mouseenter', e => showTooltip(e, `<strong>${escHtml(prov)}</strong><br>Pasien: ${info.count}<br>High Risk: ${info.high} (${((info.high / info.count) * 100).toFixed(1).replace('.', ',')}%)<br>Rata-rata HbA1c: ${(info.hbSum / info.count).toFixed(2).replace('.', ',')}%<br>Total Biaya: ${fmtIDR(info.cost)}`));
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+        el.addEventListener('click', () => { state.province = state.province === prov ? 'ALL' : prov; renderAll(); });
+      });
+    }
+
+    function renderClassAndICD(data) {
+      const classWrap = document.getElementById('classBarWrap');
+      const icdWrap = document.getElementById('icdWrap');
+      if (data.length === 0) { classWrap.innerHTML = '<div class="empty-state">Tidak ada data untuk filter ini.</div>'; icdWrap.innerHTML = ''; return; }
+
+      const total = data.length;
+      const clsItems = CLASS_ORDER.map(c => {
+        const sub = data.filter(d => d.patient_class === c);
+        return { cls: c, count: sub.length, pct: (sub.length / total) * 100, cost: sub.reduce((s, d) => s + d.cost, 0), avgHb: sub.length ? sub.reduce((s, d) => s + d.hba1c, 0) / sub.length : 0 };
+      });
+      const maxCls = Math.max(...clsItems.map(i => i.count), 1);
+
+      const width = 360, padL = 82, padR = 72, rowH = 34, chartW = width - padL - padR, height = clsItems.length * rowH + 8;
+
+      const bars = clsItems.map((it, idx) => {
+        const y = 4 + idx * rowH;
+        const bw = (it.count / maxCls) * chartW;
+        const active = state.patientClass === 'ALL' || state.patientClass === it.cls;
+        return `<g class="interactive-el" data-cls="${it.cls}" opacity="${active ? 1 : 0.35}"><text x="${padL - 8}" y="${y + 18}" text-anchor="end" font-size="11.5" font-weight="600" fill="#334155">${it.cls}</text><rect x="${padL}" y="${y + 5}" width="${chartW}" height="20" rx="5" fill="#F1F5F9"></rect><rect x="${padL}" y="${y + 5}" width="${it.count ? Math.max(bw, 4).toFixed(1) : 0}" height="20" rx="5" fill="${CLASS_COLORS[it.cls]}"></rect><text x="${padL + bw + 6}" y="${y + 18}" font-size="11" font-weight="700" fill="#0F172A">${it.count} (${it.pct.toFixed(0)}%)</text></g>`;
+      }).join('');
+
+      classWrap.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}">${bars}</svg>`;
+      classWrap.querySelectorAll('[data-cls]').forEach(el => {
+        const cls = el.getAttribute('data-cls');
+        const info = clsItems.find(i => i.cls === cls);
+        el.addEventListener('mouseenter', e => showTooltip(e, `<strong>${cls} (PV1-2)</strong><br>Kunjungan: ${info.count} (${info.pct.toFixed(1).replace('.', ',')}%)<br>Rata-rata HbA1c: ${info.avgHb.toFixed(2).replace('.', ',')}%<br>Total Biaya: ${fmtIDR(info.cost)}`));
+        el.addEventListener('mousemove', moveTooltip);
+        el.addEventListener('mouseleave', hideTooltip);
+        el.addEventListener('click', () => { state.patientClass = state.patientClass === cls ? 'ALL' : cls; renderAll(); });
+      });
+
+      const icdMap = {};
+      data.forEach(d => { icdMap[d.icd10] = (icdMap[d.icd10] || 0) + 1; });
+      const icdItems = Object.entries(icdMap).sort((a, b) => b[1] - a[1]);
+      const maxIcd = Math.max(...icdItems.map(i => i[1]), 1);
+
+      icdWrap.innerHTML = icdItems.map(([code, cnt]) => {
+        const pct = ((cnt / total) * 100).toFixed(1).replace('.', ',');
+        const w = (cnt / maxIcd) * 100;
+        return `<div class="icd-item" title="${escHtml(ICD_LABELS[code] || code)}"><span class="icd-code">${escHtml(code)}</span><div class="icd-bar-bg"><div class="icd-bar-fill" style="width:${w.toFixed(1)}%"></div></div><span class="icd-val">${cnt} (${pct}%)</span></div>`;
+      }).join('');
+    }
+
+    function computeLinearForecast(values, horizon) {
+      const n = values.length;
+      if (n < 2) return null;
+      const xs = values.map((_, i) => i);
+      const meanX = xs.reduce((a, b) => a + b, 0) / n;
+      const meanY = values.reduce((a, b) => a + b, 0) / n;
+      const sxx = xs.reduce((s, x) => s + (x - meanX) ** 2, 0);
+      const sxy = xs.reduce((s, x, i) => s + (x - meanX) * (values[i] - meanY), 0);
+      const slope = sxx === 0 ? 0 : sxy / sxx;
+      const intercept = meanY - slope * meanX;
+      const residuals = values.map((y, i) => y - (intercept + slope * i));
+      const sse = residuals.reduce((s, r) => s + r * r, 0);
+      const se = n > 2 ? Math.sqrt(sse / (n - 2)) : 0;
+
+      const forecast = [];
+      for (let k = 1; k <= horizon; k++) {
+        const x = n - 1 + k;
+        const pred = Math.max(0, intercept + slope * x);
+        const margin = 1.96 * se * Math.sqrt(1 + 1 / n + ((x - meanX) ** 2) / (sxx || 1));
+        forecast.push({ idx: x, pred, upper: pred + margin, lower: Math.max(0, pred - margin) });
+      }
+      return { slope, intercept, se, forecast };
+    }
+
+    function renderTrendChart(data) {
+      const wrap = document.getElementById('trendChartWrap');
+      const subtitle = document.getElementById('trendSubtitle');
+      if (data.length === 0) {
+        wrap.innerHTML = '<div class="empty-state">Tidak ada data untuk filter ini.</div>';
+        subtitle.textContent = 'Regresi linier + interval kepercayaan 95%';
+        return;
+      }
+
+      const activeMonths = state.year === 'ALL' ? ALL_MONTHS : ALL_MONTHS.filter(m => m.startsWith(state.year));
+      const countsMap = {};
+      data.forEach(d => { countsMap[d.month] = (countsMap[d.month] || 0) + 1; });
+      const actualSeries = activeMonths.map(m => ({ month: m, val: countsMap[m] || 0 }));
+      const actualVals = actualSeries.map(s => s.val);
+
+      const fcObj = state.showForecast ? computeLinearForecast(actualVals, state.horizon) : null;
+      const fcSeries = fcObj
+        ? fcObj.forecast.map((f, i) => ({ month: addMonths(activeMonths[activeMonths.length - 1], i + 1), pred: f.pred, upper: f.upper, lower: f.lower }))
+        : [];
+
+      if (fcObj) {
+        const sign = fcObj.slope >= 0 ? '+' : '';
+        subtitle.textContent = `Kemiringan tren: ${sign}${fcObj.slope.toFixed(3).replace('.', ',')} pasien/bln • Forecast ${state.horizon} bulan (CI 95%)`;
+      } else {
+        subtitle.textContent = 'Menampilkan data historis kunjungan pasien per bulan';
+      }
+
+      const totalPts = actualSeries.length + fcSeries.length;
+      const width = 620, height = 270, padL = 36, padR = 16, padT = 18, padB = 46;
+      const cw = width - padL - padR, ch = height - padT - padB;
+      const maxActual = Math.max(...actualVals, 1);
+      const maxFc = fcSeries.length ? Math.max(...fcSeries.map(f => f.upper)) : 0;
+      const yMax = Math.ceil(Math.max(maxActual, maxFc) * 1.15) || 2;
+      const xPos = i => padL + (totalPts <= 1 ? cw / 2 : (i / (totalPts - 1)) * cw);
+      const yPos = v => padT + ch - (v / yMax) * ch;
+
+      let gridSvg = '';
+      for (let t = 0; t <= 4; t++) {
+        const val = (yMax / 4) * t;
+        const y = yPos(val);
+        gridSvg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${width - padR}" y2="${y.toFixed(1)}" stroke="#E2E8F0" stroke-dasharray="${t === 0 ? '' : '3 3'}"></line>`;
+        gridSvg += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="#64748B">${val.toFixed(val % 1 === 0 ? 0 : 1)}</text>`;
+      }
+
+      const allLabels = [...actualSeries.map(a => a.month), ...fcSeries.map(f => f.month)];
+      const step = Math.max(1, Math.ceil(totalPts / 8));
+      let xLabelSvg = '';
+      allLabels.forEach((m, i) => {
+        if (i % step === 0 || i === totalPts - 1) {
+          xLabelSvg += `<text x="${xPos(i).toFixed(1)}" y="${height - padB + 18}" text-anchor="middle" font-size="10" fill="#64748B">${fmtMonth(m)}</text>`;
+        }
+      });
+
+      let dividerSvg = '', bandSvg = '', fcLineSvg = '';
+      if (fcSeries.length > 0) {
+        const splitIdx = actualSeries.length - 1;
+        const sx = xPos(splitIdx);
+        dividerSvg = `<line x1="${sx.toFixed(1)}" y1="${padT}" x2="${sx.toFixed(1)}" y2="${padT + ch}" stroke="#94A3B8" stroke-dasharray="4 4"></line>`;
+        const lastVal = actualSeries[splitIdx].val;
+        const upperPts = [`${sx.toFixed(1)},${yPos(lastVal).toFixed(1)}`];
+        const lowerPts = [`${sx.toFixed(1)},${yPos(lastVal).toFixed(1)}`];
+        const linePts = [`${sx.toFixed(1)},${yPos(lastVal).toFixed(1)}`];
+        fcSeries.forEach((f, idx) => {
+          const xi = actualSeries.length + idx;
+          upperPts.push(`${xPos(xi).toFixed(1)},${yPos(f.upper).toFixed(1)}`);
+          lowerPts.unshift(`${xPos(xi).toFixed(1)},${yPos(f.lower).toFixed(1)}`);
+          linePts.push(`${xPos(xi).toFixed(1)},${yPos(f.pred).toFixed(1)}`);
+        });
+        bandSvg = `<polygon points="${upperPts.concat(lowerPts).join(' ')}" fill="#0D9488" opacity="0.16"></polygon>`;
+        fcLineSvg = `<polyline points="${linePts.join(' ')}" fill="none" stroke="#0D9488" stroke-width="2.5" stroke-dasharray="6 4"></polyline>`;
+      }
+
+      const actPts = actualSeries.map((a, i) => `${xPos(i).toFixed(1)},${yPos(a.val).toFixed(1)}`);
+      const areaPts = [`${xPos(0).toFixed(1)},${(padT + ch).toFixed(1)}`, ...actPts, `${xPos(actualSeries.length - 1).toFixed(1)},${(padT + ch).toFixed(1)}`].join(' ');
+      const actDots = actualSeries.map((a, i) => `<circle class="interactive-el trend-dot" cx="${xPos(i).toFixed(1)}" cy="${yPos(a.val).toFixed(1)}" r="4" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2" data-type="actual" data-idx="${i}"></circle>`).join('');
+      const fcDots = fcSeries.map((f, idx) => `<circle class="interactive-el trend-dot" cx="${xPos(actualSeries.length + idx).toFixed(1)}" cy="${yPos(f.pred).toFixed(1)}" r="3.8" fill="#FFFFFF" stroke="#0D9488" stroke-width="2" data-type="fc" data-idx="${idx}"></circle>`).join('');
+
+      const legSvg = `<g transform="translate(${padL}, ${height - 10})"><line x1="0" y1="-4" x2="18" y2="-4" stroke="#0F4C81" stroke-width="2.5"></line><text x="24" y="0" font-size="10.5" font-weight="600" fill="#334155">Aktual (Pasien/Bulan)</text>${fcSeries.length ? `<line x1="158" y1="-4" x2="176" y2="-4" stroke="#0D9488" stroke-width="2.5" stroke-dasharray="4 3"></line><text x="182" y="0" font-size="10.5" font-weight="600" fill="#334155">Forecast (Tren Linier)</text><rect x="315" y="-9" width="14" height="9" fill="#0D9488" opacity="0.22"></rect><text x="334" y="0" font-size="10.5" font-weight="600" fill="#334155">Interval Kepercayaan 95%</text>` : ''}</g>`;
+
+      wrap.innerHTML = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}">${gridSvg}${dividerSvg}<polygon points="${areaPts}" fill="#0F4C81" opacity="0.09"></polygon>${bandSvg}<polyline points="${actPts.join(' ')}" fill="none" stroke="#0F4C81" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>${fcLineSvg}${actDots}${fcDots}${xLabelSvg}${legSvg}</svg>`;
+
+      wrap.querySelectorAll('.trend-dot').forEach(dot => {
+        const type = dot.getAttribute('data-type');
+        const idx = parseInt(dot.getAttribute('data-idx'), 10);
+        dot.addEventListener('mouseenter', e => {
+          if (type === 'actual') {
+            const pt = actualSeries[idx];
+            showTooltip(e, `<strong>${fmtMonth(pt.month)} (Aktual)</strong><br>Jumlah Pasien: ${pt.val}`);
+          } else {
+            const pt = fcSeries[idx];
+            showTooltip(e, `<strong>${fmtMonth(pt.month)} (Forecast)</strong><br>Prediksi: ${pt.pred.toFixed(2).replace('.', ',')} pasien<br>CI 95%: ${pt.lower.toFixed(1).replace('.', ',')} – ${pt.upper.toFixed(1).replace('.', ',')}`);
+          }
+        });
+        dot.addEventListener('mousemove', moveTooltip);
+        dot.addEventListener('mouseleave', hideTooltip);
+      });
+    }
+
+    function renderHospitalTable(data) {
+      const wrap = document.getElementById('hospitalTableWrap');
+      if (data.length === 0) { wrap.innerHTML = '<div class="empty-state">Tidak ada rumah sakit untuk filter ini.</div>'; return; }
+
+      const map = {};
+      data.forEach(d => {
+        if (!map[d.hospital]) map[d.hospital] = { hospital: d.hospital, province: d.province, patients: 0, high: 0, hbSum: 0, totalCost: 0 };
+        map[d.hospital].patients++;
+        if (d.risk === 'High') map[d.hospital].high++;
+        map[d.hospital].hbSum += d.hba1c;
+        map[d.hospital].totalCost += d.cost;
+      });
+
+      const q = state.hospitalSearch.trim().toLowerCase();
+      let rows = Object.values(map).map(r => ({ ...r, highPct: (r.high / r.patients) * 100, avgHb: r.hbSum / r.patients, avgCost: r.totalCost / r.patients }));
+      if (q) rows = rows.filter(r => r.hospital.toLowerCase().includes(q) || r.province.toLowerCase().includes(q));
+
+      const col = state.sortCol, mult = state.sortDir === 'asc' ? 1 : -1;
+      rows.sort((a, b) => col === 'hospital' ? a.hospital.localeCompare(b.hospital) * mult : (a[col] - b[col]) * mult);
+      const arrow = c => (state.sortCol === c ? (state.sortDir === 'asc' ? ' ▲' : ' ▼') : '');
+      if (rows.length === 0) { wrap.innerHTML = '<div class="empty-state">Pencarian rumah sakit tidak ditemukan.</div>'; return; }
+
+      const totPatients = rows.reduce((s, r) => s + r.patients, 0);
+      const totHigh = rows.reduce((s, r) => s + r.high, 0);
+      const totHb = rows.reduce((s, r) => s + r.hbSum, 0) / totPatients;
+      const totCost = rows.reduce((s, r) => s + r.totalCost, 0);
+      const totAvgCost = totCost / totPatients;
+
+      const bodyHtml = rows.map(r => {
+        let hbCls = 'tag-low';
+        if (r.avgHb >= 8.5) hbCls = 'tag-high';
+        else if (r.avgHb >= 7.5) hbCls = 'tag-med';
+        return `<tr><td><div class="hosp-name">${escHtml(r.hospital)}</div><div class="hosp-prov">${escHtml(r.province)}</div></td><td class="num"><strong>${r.patients}</strong></td><td class="num"><div class="mini-bar-wrap"><div class="mini-bar"><div class="mini-bar-fill" style="width:${r.highPct.toFixed(0)}%"></div></div><span>${r.highPct.toFixed(0)}%</span></div></td><td class="num"><span class="tag ${hbCls}">${r.avgHb.toFixed(2).replace('.', ',')}%</span></td><td class="num">${fmtIDR(r.totalCost)}</td><td class="num">${fmtIDR(r.avgCost)}</td></tr>`;
+      }).join('');
+
+      wrap.innerHTML = `<table><thead><tr><th data-sort="hospital">Rumah Sakit${arrow('hospital')}</th><th class="num" data-sort="patients">Pasien${arrow('patients')}</th><th class="num" data-sort="highPct">High Risk${arrow('highPct')}</th><th class="num" data-sort="avgHb">Avg HbA1c${arrow('avgHb')}</th><th class="num" data-sort="totalCost">Total Biaya${arrow('totalCost')}</th><th class="num" data-sort="avgCost">Avg Biaya${arrow('avgCost')}</th></tr></thead><tbody>${bodyHtml}</tbody><tfoot><tr><td>Total / Rata-rata (${rows.length} RS)</td><td class="num">${totPatients}</td><td class="num">${((totHigh / totPatients) * 100).toFixed(1).replace('.', ',')}%</td><td class="num">${totHb.toFixed(2).replace('.', ',')}%</td><td class="num">${fmtIDR(totCost)}</td><td class="num">${fmtIDR(totAvgCost)}</td></tr></tfoot></table>`;
+
+      wrap.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const target = th.getAttribute('data-sort');
+          if (state.sortCol === target) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          else { state.sortCol = target; state.sortDir = target === 'hospital' ? 'asc' : 'desc'; }
+          renderHospitalTable(getFilteredData());
+        });
+      });
+    }
+
+    function renderIntegrationUI() {
+      const badge = document.getElementById('connBadge');
+      const telMode = document.getElementById('telMode');
+      const telSource = document.getElementById('telSource');
+      const telContacts = document.getElementById('telContacts');
+      const telAccounts = document.getElementById('telAccounts');
+      const telHL7 = document.getElementById('telHL7');
+      const telLastSync = document.getElementById('telLastSync');
+      const statusNote = document.getElementById('liveStatusNote');
+
+      if (liveMeta.isLive) {
+        badge.className = 'conn-badge live';
+        badge.textContent = `🟢 LIVE: MySQL ${liveMeta.suitecrm.database} + SuiteCRM`;
+        telMode.textContent = 'LIVE MySQL';
+        telMode.style.color = '#059669';
+        telSource.textContent = `${liveMeta.suitecrm.host}:${liveMeta.suitecrm.port} / ${liveMeta.suitecrm.database}`;
+        telContacts.textContent = liveMeta.suitecrm.contacts_active !== null ? liveMeta.suitecrm.contacts_active : 'N/A';
+        telAccounts.textContent = liveMeta.suitecrm.accounts_active !== null ? liveMeta.suitecrm.accounts_active : 'N/A';
+        telHL7.textContent = RAW_DATA.length;
+        const dt = liveMeta.fetchedAt ? new Date(liveMeta.fetchedAt).toLocaleTimeString('id-ID') : 'baru saja';
+        telLastSync.textContent = `Terakhir sinkron: ${dt}`;
+        statusNote.className = 'status-note ok';
+        statusNote.innerHTML = `✅ Terhubung langsung ke <strong>${escHtml(liveMeta.source)}</strong>. Total <strong>${RAW_DATA.length}</strong> record HL7 aktif berhasil dimuat. Setiap perubahan di MySQL/SuiteCRM langsung tercermin saat klik <em>Refresh Live</em>.`;
+      } else {
+        badge.className = 'conn-badge snapshot';
+        badge.textContent = `🟡 Snapshot Mode (${RAW_DATA.length} record)`;
+        telMode.textContent = 'Snapshot';
+        telMode.style.color = '#B45309';
+        telSource.textContent = 'Embedded Fallback (hl7_diabetes_bi.csv)';
+        telContacts.textContent = '–';
+        telAccounts.textContent = '–';
+        telHL7.textContent = RAW_DATA.length;
+        telLastSync.textContent = 'Mode offline / non-HTTP';
+        statusNote.className = 'status-note warn';
+        const extraErr = liveMeta.error ? `<br><em>Detail: ${escHtml(liveMeta.error)}</em>` : '';
+        statusNote.innerHTML = `Saat ini berjalan dalam <strong>Snapshot Mode</strong>. Jalankan <code>start_live_dashboard.bat</code> (server lokal Python port 8050) atau salin folder ke Laragon <code>C:\\laragon\\www\\bi-diabetes\\</code> untuk membaca data <strong>live</strong> dari MySQL <code>suitecrm_db</code> &amp; SuiteCRM.${extraErr}`;
+      }
+
+      const savedSuiteUrl = localStorage.getItem(LS_SUITECRM) || liveMeta.suitecrm.url || 'http://localhost/SuiteCRM/public';
+      applySuitecrmUrl(savedSuiteUrl, false);
+    }
+
+    function applySuitecrmUrl(rawUrl, persist = true) {
+      const cleaned = (rawUrl || '').trim();
+      const safeUrl = /^https?:\/\//i.test(cleaned) ? cleaned : 'http://localhost/SuiteCRM/public';
+      document.getElementById('suitecrmUrlInput').value = safeUrl;
+      document.getElementById('btnOpenSuiteCRM').href = safeUrl;
+      document.getElementById('btnLaunchSuitecrm2').href = safeUrl;
+      if (persist) localStorage.setItem(LS_SUITECRM, safeUrl);
+    }
+
+    function isValidPowerBiUrl(url) {
+      try {
+        const u = new URL(url);
+        return u.protocol === 'https:' && (u.hostname.endsWith('powerbi.com') || u.hostname.endsWith('fabric.microsoft.com'));
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function renderPowerBiEmbed(url, showMessage = false) {
+      const container = document.getElementById('pbiEmbedContainer');
+      const note = document.getElementById('pbiStatusNote');
+      const trimmed = (url || '').trim();
+      document.getElementById('pbiUrlInput').value = trimmed;
+
+      if (!trimmed) {
+        container.innerHTML = '';
+        if (showMessage) {
+          note.style.display = 'block';
+          note.className = 'status-note';
+          note.textContent = 'Embed Power BI dihapus.';
+        } else {
+          note.style.display = 'none';
+        }
+        return;
+      }
+
+      if (!isValidPowerBiUrl(trimmed)) {
+        container.innerHTML = '';
+        note.style.display = 'block';
+        note.className = 'status-note err';
+        note.textContent = 'URL tidak valid. Harus menggunakan https:// dan domain app.powerbi.com atau app.fabric.microsoft.com.';
+        return;
+      }
+
+      const safeSrc = escHtml(trimmed);
+      container.innerHTML = `<div class="pbi-frame-wrap"><iframe title="Microsoft Power BI Report - Diabetes Surveillance" src="${safeSrc}" allowFullScreen="true"></iframe></div>`;
+      note.style.display = 'block';
+      note.className = 'status-note ok';
+      note.textContent = '✅ Laporan Microsoft Power BI aktif disematkan di atas.';
+    }
+
+    async function loadLiveData() {
+      if (!window.location.protocol.startsWith('http')) {
+        liveMeta.isLive = false;
+        liveMeta.error = 'Halaman dibuka lewat file:// (bukan server HTTP lokal).';
+        renderIntegrationUI();
+        return;
+      }
+
+      const endpoints = [
+        { json: '/api/diabetes', csv: '/api/export_csv' },
+        { json: 'api_diabetes.php', csv: 'api_diabetes.php?action=export_csv' },
+      ];
+
+      let lastErr = '';
+      for (const ep of endpoints) {
+        try {
+          const resp = await fetch(ep.json, { cache: 'no-store' });
+          const payload = await resp.json();
+          if (resp.ok && payload && payload.status === 'ok' && Array.isArray(payload.records)) {
+            RAW_DATA = payload.records;
+            recomputeDimensions();
+            liveMeta = {
+              isLive: true,
+              source: payload.source || 'MySQL Live (suitecrm_db)',
+              exportUrl: ep.csv,
+              fetchedAt: payload.fetched_at || new Date().toISOString(),
+              error: null,
+              suitecrm: Object.assign({}, liveMeta.suitecrm, payload.suitecrm || {}),
+            };
+            if (payload.powerbi_embed_url && !localStorage.getItem(LS_PBI)) {
+              renderPowerBiEmbed(payload.powerbi_embed_url, false);
+            }
+            renderAll();
+            return;
+          }
+          lastErr = (payload && payload.message) ? payload.message : `HTTP ${resp.status}`;
+        } catch (err) {
+          lastErr = err && err.message ? err.message : String(err);
+        }
+      }
+
+      liveMeta.isLive = false;
+      liveMeta.exportUrl = null;
+      liveMeta.error = lastErr || 'Endpoint live MySQL tidak merespons.';
+      renderIntegrationUI();
+    }
+
+    function exportCsvAction() {
+      if (liveMeta.isLive && liveMeta.exportUrl) {
+        window.location.href = liveMeta.exportUrl;
+        return;
+      }
+      const rows = getFilteredData();
+      const headers = ['PID_3_MRN','PID_7_DOB','Age_Years','PID_8_Gender','PID_11_Province','PV1_2_Patient_Class','PV1_3_Hospital','PV1_44_Visit_Date','DG1_3_ICD10_Code','DG1_4_Diagnosis_Desc','OBX_3_LOINC_Code','OBX_5_HbA1c_Value','OBX_6_Unit','OBX_8_Risk_Flag','Risk_Stratification','FT1_11_Care_Cost_IDR'];
+      const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.join(',')];
+      rows.forEach(r => {
+        lines.push([r.mrn, r.dob, r.age, r.gender, r.province, r.patient_class, r.hospital, r.visit_date, r.icd10, r.diagnosis, r.loinc, r.hba1c, r.unit, r.risk_flag, r.risk, r.cost].map(escCsv).join(','));
+      });
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'hl7_diabetes_bi_export.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      const data = getFilteredData();
+      renderFilters();
+      renderKPIs(data);
+      renderRiskDonut(data);
+      renderProvinceBar(data);
+      renderClassAndICD(data);
+      renderTrendChart(data);
+      renderHospitalTable(data);
+      renderIntegrationUI();
+    }
+
+    // Wire tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        document.getElementById('tab-' + btn.getAttribute('data-tab')).classList.add('active');
+      });
+    });
+
+    // Wire actions
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.province = 'ALL';
+      state.risk = 'ALL';
+      state.patientClass = 'ALL';
+      state.year = 'ALL';
+      state.hospitalSearch = '';
+      document.getElementById('hospitalSearch').value = '';
+      renderAll();
+    });
+    document.getElementById('btnPrint').addEventListener('click', () => window.print());
+    document.getElementById('btnRefreshLive').addEventListener('click', loadLiveData);
+    document.getElementById('btnRefreshLive2').addEventListener('click', loadLiveData);
+    document.getElementById('btnExportCsv').addEventListener('click', exportCsvAction);
+    document.getElementById('btnExportCsv2').addEventListener('click', exportCsvAction);
+
+    document.getElementById('btnSaveSuitecrmUrl').addEventListener('click', () => {
+      applySuitecrmUrl(document.getElementById('suitecrmUrlInput').value, true);
+    });
+
+    document.getElementById('btnApplyPbi').addEventListener('click', () => {
+      const val = document.getElementById('pbiUrlInput').value.trim();
+      if (isValidPowerBiUrl(val)) localStorage.setItem(LS_PBI, val);
+      renderPowerBiEmbed(val, true);
+    });
+
+    document.getElementById('btnClearPbi').addEventListener('click', () => {
+      localStorage.removeItem(LS_PBI);
+      renderPowerBiEmbed('', true);
+    });
+
+    document.getElementById('btnCopyPq').addEventListener('click', () => {
+      const code = document.getElementById('pqCodeBlock').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+          const b = document.getElementById('btnCopyPq');
+          b.textContent = '✓ Tersalin';
+          setTimeout(() => { b.textContent = 'Salin Kode M'; }, 1600);
+        });
+      }
+    });
+
+    function mapClassToHl7V2(cls) {
+      const c = String(cls || '').toLowerCase();
+      if (c === 'inpatient' || c === 'i') return 'I';
+      if (c === 'emergency' || c === 'e') return 'E';
+      return 'O';
+    }
+
+    function mapClassToFhir(cls) {
+      const c = String(cls || '').toLowerCase();
+      if (c === 'inpatient' || c === 'i') return { code: 'IMP', display: 'inpatient encounter' };
+      if (c === 'emergency' || c === 'e') return { code: 'EMER', display: 'emergency' };
+      return { code: 'AMB', display: 'ambulatory' };
+    }
+
+    function buildClientFhirBundle(records) {
+      const entries = [];
+      records.forEach(r => {
+        const vid = `${r.mrn}-${r.visit_date.replace(/-/g, '')}`;
+        const gender = r.gender === 'M' ? 'male' : (r.gender === 'F' ? 'female' : (r.gender === 'O' ? 'other' : 'unknown'));
+        const enc = mapClassToFhir(r.patient_class);
+        const flag = (r.risk_flag === 'N' || r.risk_flag === 'H' || r.risk_flag === 'HH')
+          ? r.risk_flag
+          : (r.risk === 'Low' ? 'N' : (r.risk === 'Medium' ? 'H' : 'HH'));
+        const interp = flag === 'N' ? 'Normal' : (flag === 'H' ? 'High' : 'Critical high');
+        entries.push({ fullUrl: `urn:uuid:patient-${r.mrn}`, resource: { resourceType: 'Patient', id: r.mrn, identifier: [{ system: 'http://kemenkes.go.id/mrn', value: r.mrn }], gender, birthDate: r.dob, address: [{ state: r.province, country: 'ID' }] } });
+        entries.push({ fullUrl: `urn:uuid:encounter-${vid}`, resource: { resourceType: 'Encounter', id: `enc-${vid}`, status: 'finished', class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: enc.code, display: enc.display }, subject: { reference: `Patient/${r.mrn}` }, serviceProvider: { display: r.hospital }, period: { start: r.visit_date } } });
+        entries.push({ fullUrl: `urn:uuid:condition-${vid}`, resource: { resourceType: 'Condition', id: `cond-${vid}`, subject: { reference: `Patient/${r.mrn}` }, encounter: { reference: `Encounter/enc-${vid}` }, code: { coding: [{ system: 'http://hl7.org/fhir/sid/icd-10', code: r.icd10, display: r.diagnosis }] } } });
+        entries.push({ fullUrl: `urn:uuid:observation-${vid}`, resource: { resourceType: 'Observation', id: `obs-${vid}`, status: 'final', category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'laboratory', display: 'Laboratory' }] }], code: { coding: [{ system: 'http://loinc.org', code: r.loinc, display: 'Hemoglobin A1c/Hemoglobin.total in Blood' }] }, subject: { reference: `Patient/${r.mrn}` }, encounter: { reference: `Encounter/enc-${vid}` }, effectiveDateTime: r.visit_date, valueQuantity: { value: r.hba1c, unit: r.unit, system: 'http://unitsofmeasure.org', code: '%' }, interpretation: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation', code: flag, display: interp }] }], referenceRange: [{ high: { value: 6.5, unit: '%', system: 'http://unitsofmeasure.org', code: '%' }, text: '<6.5%' }] } });
+        entries.push({ fullUrl: `urn:uuid:claim-${vid}`, resource: { resourceType: 'Claim', id: `clm-${vid}`, status: 'active', use: 'claim', patient: { reference: `Patient/${r.mrn}` }, created: r.visit_date, provider: { display: r.hospital }, total: { value: r.cost, currency: 'IDR' } } });
+      });
+      return { resourceType: 'Bundle', type: 'collection', timestamp: new Date().toISOString(), total: entries.length, entry: entries };
+    }
+
+    function buildClientHl7V2(records) {
+      const ts = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+      return records.map((r, i) => {
+        const dob = r.dob.replace(/-/g, '');
+        const vd = r.visit_date.replace(/-/g, '');
+        const pv = mapClassToHl7V2(r.patient_class);
+        const flag = (r.risk_flag === 'N' || r.risk_flag === 'H' || r.risk_flag === 'HH')
+          ? r.risk_flag
+          : (r.risk === 'Low' ? 'N' : (r.risk === 'Medium' ? 'H' : 'HH'));
+        return [
+          `MSH|^~\\&|SUITECRM_PRM|KEMENKES|BI_ANALYTICS|MOH|${ts}||ORU^R01^ORU_R01|MSG${i + 1}|P|2.5.1`,
+          `PID|1||${r.mrn}^^^KEMENKES^MR||^||${dob}|${r.gender}|||^^^^${r.province}`,
+          `PV1|1|${pv}|${r.hospital}|||||||||||||||||||||||||||||||||||||||||${vd}`,
+          `DG1|1|I10|${r.icd10}^${r.diagnosis}^I10|||F`,
+          `OBX|1|NM|${r.loinc}^Hemoglobin A1c/Hemoglobin.total in Blood^LN||${Number(r.hba1c).toFixed(1)}|${r.unit}^^^UCUM|<6.5|${flag}|||F`,
+          `FT1|1|||${vd}||CG|||||${r.cost}^IDR`,
+        ].join('\r\n');
+      }).join('\r\n\r\n') + '\r\n';
+    }
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    async function fetchInterop(mode) {
+      const eps = mode === 'fhir' ? ['/api/fhir', 'api_diabetes.php?action=fhir'] : ['/api/hl7v2', 'api_diabetes.php?action=hl7v2'];
+      if (liveMeta.isLive) {
+        for (const ep of eps) {
+          try {
+            const resp = await fetch(ep, { cache: 'no-store' });
+            if (resp.ok) return await resp.text();
+          } catch (_) {}
+        }
+      }
+      if (mode === 'fhir') return JSON.stringify(buildClientFhirBundle(getFilteredData()), null, 2);
+      return buildClientHl7V2(getFilteredData());
+    }
+
+    document.getElementById('btnPreviewFhir').addEventListener('click', async () => {
+      const box = document.getElementById('interopPreview');
+      box.style.display = 'block';
+      const txt = await fetchInterop('fhir');
+      const parsed = JSON.parse(txt);
+      const previewBundle = Object.assign({}, parsed, { entry: parsed.entry.slice(0, 5), _note: `Menampilkan 5 dari ${parsed.total} FHIR R4 resources (pasien pertama). Klik Download FHIR untuk semua.` });
+      box.textContent = JSON.stringify(previewBundle, null, 2);
+    });
+
+    document.getElementById('btnDownloadFhir').addEventListener('click', async () => {
+      const txt = await fetchInterop('fhir');
+      triggerDownload('hl7_fhir_r4_diabetes_bundle.json', txt, 'application/fhir+json;charset=utf-8');
+    });
+
+    document.getElementById('btnPreviewHl7').addEventListener('click', async () => {
+      const box = document.getElementById('interopPreview');
+      box.style.display = 'block';
+      const txt = await fetchInterop('hl7v2');
+      const blocks = txt.trim().split(/\r?\n\r?\n/);
+      box.textContent = blocks.slice(0, 2).join('\n\n') + `\n\n// Menampilkan 2 dari ${blocks.length} pesan HL7 v2.5.1 ORU^R01. Klik Download HL7 untuk semua.`;
+    });
+
+    document.getElementById('btnDownloadHl7').addEventListener('click', async () => {
+      const txt = await fetchInterop('hl7v2');
+      triggerDownload('hl7_v251_oru_r01_diabetes.hl7', txt, 'text/plain;charset=utf-8');
+    });
+
+    document.getElementById('hospitalSearch').addEventListener('input', e => {
+      state.hospitalSearch = e.target.value;
+      renderHospitalTable(getFilteredData());
+    });
+
+    document.getElementById('btnToggleForecast').addEventListener('click', e => {
+      state.showForecast = !state.showForecast;
+      e.target.classList.toggle('active', state.showForecast);
+      e.target.textContent = 'Forecast: ' + (state.showForecast ? 'ON' : 'OFF');
+      renderTrendChart(getFilteredData());
+    });
+
+    document.querySelectorAll('[data-horizon]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-horizon]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.horizon = parseInt(btn.getAttribute('data-horizon'), 10);
+        if (!state.showForecast) {
+          state.showForecast = true;
+          const toggle = document.getElementById('btnToggleForecast');
+          toggle.classList.add('active');
+          toggle.textContent = 'Forecast: ON';
+        }
+        renderTrendChart(getFilteredData());
+      });
+    });
+
+    // Initial render + restore Power BI embed + auto-attempt live MySQL sync
+    const savedPbi = localStorage.getItem(LS_PBI) || '';
+    if (savedPbi) renderPowerBiEmbed(savedPbi, false);
+    renderAll();
+    loadLiveData();
+  </script>
+</body>
+</html>

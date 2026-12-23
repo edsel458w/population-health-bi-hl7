@@ -1,0 +1,31 @@
+# Local DB credentials & environment files
+db_config.json
+.env
+.env.*
+
+# Duplicate / outdated CSV export
+hl7_kemenkes_diabetes_bi.csv
+
+# Course reference materials (do not push)
+IFB-353 BASIS DATA LANJUT Teaching Modules-DrEdiNuryatno 2026.pdf
+Bloom’s Taxonomy Perspective Basis Data Lanjut.png
+Bloom*Taxonomy*.png
+
+# Python artifacts & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Temporary & backup files
+*.bak
+*.tmp
+*.pbix.tmp
+*.log
+
+# OS & editor files
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
